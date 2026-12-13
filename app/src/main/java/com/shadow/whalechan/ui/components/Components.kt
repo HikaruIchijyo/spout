@@ -103,7 +103,7 @@ fun RoundIconButton(
         color = cs.surfaceContainerHighest,
         contentColor = cs.onSurface
     ) {
-        Box(Alignment.Center) { content() }
+        Box(contentAlignment = Alignment.Center) { content() }
     }
 }
 
