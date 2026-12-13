@@ -75,6 +75,7 @@ object PosterArt {
             shader = LinearGradient(
                 0f, H * 0.42f, W, H * 0.72f,
                 intArrayOf(Color.TRANSPARENT, Color.argb(56, 255, 255, 255), Color.TRANSPARENT),
+                floatArrayOf(0f, 0.5f, 1f),
                 Shader.TileMode.CLAMP,
             )
         }
