@@ -8,11 +8,13 @@ import com.shadow.whalechan.data.Episode
 import com.shadow.whalechan.data.Repo
 import com.shadow.whalechan.data.StoryEngine
 import com.shadow.whalechan.worker.ensureDailySchedule
-import com.shadow.whalechan.worker.runNow
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,8 +30,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy
 
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
+
     init {
         refresh()
+        viewModelScope.launch {
+            runCatching {
+                val s = repo.readSettings()
+                ensureDailySchedule(getApplication(), s.deliveryHour, s.deliveryMinute)
+            }
+        }
     }
 
     fun refresh() {
@@ -40,10 +51,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun ensureToday() {
         viewModelScope.launch(Dispatchers.IO) {
-            val s = settings.value
             val today = StoryEngine.today()
             if (repo.getByDate(today) == null) {
-                generateFor(today, s)
+                generateFor(today, replace = false, announce = false)
             } else {
                 _episodes.value = repo.loadEpisodes().sortedByDescending { it.createdAt }
             }
@@ -52,20 +62,34 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun generateNow() {
         viewModelScope.launch(Dispatchers.IO) {
-            val s = settings.value
-            generateFor(StoryEngine.today(), s)
+            generateFor(StoryEngine.today(), replace = true, announce = true)
         }
     }
 
-    private suspend fun generateFor(date: String, s: AppSettings) {
+    private suspend fun generateFor(date: String, replace: Boolean, announce: Boolean) {
+        if (_busy.value) return
         _busy.value = true
         try {
-            val last = runCatching { repo.getLastSeedTitle() }.getOrDefault("")
-            val seed = withContext(Dispatchers.IO) { StoryEngine.findStory(s, last) }
-            val episode = StoryEngine.makeEpisode(seed, s, date)
-            repo.upsert(episode)
-            runCatching { repo.setLastSeedTitle(seed.title) }
+            val s = repo.readSettings()
+            val seen = repo.getSeenTitles().toMutableSet()
+            // when regenerating same day, also avoid current episode's title
+            if (replace) repo.getByDate(date)?.let { seen += it.sourceTitle }
+            val seed = withContext(Dispatchers.IO) { StoryEngine.findStory(s, seen) }
+            val episode = StoryEngine.makeEpisode(seed, s, date, forceFresh = replace)
+            val saved = if (replace) repo.replaceForDate(date, episode) else {
+                val existing = repo.getByDate(date)
+                if (existing == null) repo.replaceForDate(date, episode) else existing
+            }
+            repo.rememberSeedTitle(seed.title)
             _episodes.value = repo.loadEpisodes().sortedByDescending { it.createdAt }
+            if (announce) {
+                val source = if (seed.source.isNotBlank()) " (${seed.source})" else ""
+                _messages.emit("New episode ready$source")
+            } else if (replace) {
+                _messages.emit("Episode ready")
+            }
+        } catch (t: Throwable) {
+            if (announce) _messages.emit("Couldn't generate episode. Check connection and try again.")
         } finally {
             _busy.value = false
         }
@@ -73,27 +97,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggleFavorite(id: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            repo.toggleFavorite(id)
+            val updated = repo.toggleFavorite(id)
             _episodes.value = repo.loadEpisodes().sortedByDescending { it.createdAt }
+            if (updated != null) _messages.emit(if (updated.favorite) "Saved to favorites" else "Removed from favorites")
         }
     }
 
     fun markPosted(id: String, posted: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
-            repo.markPosted(id, posted)
+            val updated = repo.markPosted(id, posted)
             _episodes.value = repo.loadEpisodes().sortedByDescending { it.createdAt }
+            if (updated != null) _messages.emit(if (updated.posted) "Marked as posted on TikTok" else "Marked as not posted")
         }
     }
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             repo.updateSettings(transform)
-            val s = settings.value.let(transform)
+            val s = repo.readSettings()
             ensureDailySchedule(getApplication(), s.deliveryHour, s.deliveryMinute)
         }
     }
 
-    fun scheduleNow() {
-        runNow(getApplication())
-    }
+    fun notifyCopied() { viewModelScope.launch { _messages.emit("Caption copied") } }
+    fun notifyShared() { viewModelScope.launch { _messages.emit("Share sheet opened") } }
 }

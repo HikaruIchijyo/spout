@@ -18,22 +18,21 @@ import com.shadow.whalechan.MainActivity
 import com.shadow.whalechan.R
 import com.shadow.whalechan.data.Repo
 import com.shadow.whalechan.data.StoryEngine
-import kotlinx.coroutines.flow.first
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 class DailyWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val repo = Repo(applicationContext)
-        val settings = repo.settingsFlow().first()
+        val settings = repo.readSettings()
         val date = StoryEngine.today()
         val existing = repo.getByDate(date)
         if (existing == null) {
-            val last = runCatching { repo.getLastSeedTitle() }.getOrDefault("")
-            val seed = StoryEngine.findStory(settings, last)
-            val episode = StoryEngine.makeEpisode(seed, settings, date)
-            repo.upsert(episode)
-            runCatching { repo.setLastSeedTitle(seed.title) }
+            val seen = repo.getSeenTitles()
+            val seed = StoryEngine.findStory(settings, seen)
+            val episode = StoryEngine.makeEpisode(seed, settings, date, forceFresh = false)
+            repo.replaceForDate(date, episode)
+            repo.rememberSeedTitle(seed.title)
             showNotification(applicationContext, episode.hook)
         }
         return Result.success()

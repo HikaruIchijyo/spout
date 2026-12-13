@@ -5,8 +5,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +30,7 @@ import com.shadow.whalechan.ui.theme.AppTheme
 import com.shadow.whalechan.ui.theme.DefaultAccent
 import com.shadow.whalechan.ui.theme.LocalDockInset
 import com.shadow.whalechan.ui.theme.glowBackdrop
+import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun WhalechanDailyApp(vm: MainViewModel) {
@@ -33,6 +38,11 @@ fun WhalechanDailyApp(vm: MainViewModel) {
     val episodes by vm.episodes.collectAsState()
     val busy by vm.busy.collectAsState()
     val accent = AccentPalette.firstOrNull { it.name == settings.accentName } ?: DefaultAccent
+    val snackbar = remember { SnackbarHostState() }
+
+    LaunchedEffect(Unit) {
+        vm.messages.collectLatest { msg -> snackbar.showSnackbar(msg) }
+    }
 
     AppTheme(accent = accent, glass = true, reducedMotion = false) {
         val cs = MaterialTheme.colorScheme
@@ -40,35 +50,46 @@ fun WhalechanDailyApp(vm: MainViewModel) {
         val dockInset = 64.dp + 12.dp + 24.dp
 
         CompositionLocalProvider(LocalDockInset provides dockInset) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(cs.background)
-                    .glowBackdrop(cs.primary, 1f)
-            ) {
-                Box(Modifier.fillMaxSize()) {
-                    when (selected) {
-                        Dest.Today -> TodayScreen(
-                            episodes = episodes,
-                            busy = busy,
-                            onGenerate = { vm.generateNow() },
-                            onToggleFavorite = { vm.toggleFavorite(it) },
-                            onMarkPosted = { id, posted -> vm.markPosted(id, posted) }
-                        )
-                        Dest.Archive -> ArchiveScreen(
-                            episodes = episodes,
-                            onToggleFavorite = { vm.toggleFavorite(it) },
-                            onMarkPosted = { id, posted -> vm.markPosted(id, posted) }
-                        )
-                        Dest.Settings -> SettingsScreen(
-                            settings = settings,
-                            onUpdate = { vm.updateSettings(it) },
-                            onGenerateNow = { vm.generateNow(); vm.scheduleNow() }
-                        )
+            Scaffold(
+                containerColor = cs.background,
+                snackbarHost = { SnackbarHost(snackbar, modifier = Modifier.padding(bottom = dockInset)) }
+            ) { _ ->
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(cs.background)
+                        .glowBackdrop(cs.primary, 1f)
+                ) {
+                    Box(Modifier.fillMaxSize()) {
+                        when (selected) {
+                            Dest.Today -> TodayScreen(
+                                episodes = episodes,
+                                busy = busy,
+                                scriptOnly = settings.scriptOnly,
+                                onGenerate = { vm.generateNow() },
+                                onToggleFavorite = { vm.toggleFavorite(it) },
+                                onMarkPosted = { id, posted -> vm.markPosted(id, posted) },
+                                onCopied = { vm.notifyCopied() },
+                                onShared = { vm.notifyShared() }
+                            )
+                            Dest.Archive -> ArchiveScreen(
+                                episodes = episodes,
+                                onToggleFavorite = { vm.toggleFavorite(it) },
+                                onMarkPosted = { id, posted -> vm.markPosted(id, posted) },
+                                onCopied = { vm.notifyCopied() },
+                                onShared = { vm.notifyShared() }
+                            )
+                            Dest.Settings -> SettingsScreen(
+                                settings = settings,
+                                busy = busy,
+                                onUpdate = { vm.updateSettings(it) },
+                                onGenerateNow = { vm.generateNow() }
+                            )
+                        }
                     }
-                }
-                Box(Modifier.align(Alignment.BottomCenter)) {
-                    Dock(selected = selected, onSelect = { selected = it })
+                    Box(Modifier.align(Alignment.BottomCenter)) {
+                        Dock(selected = selected, onSelect = { selected = it })
+                    }
                 }
             }
         }

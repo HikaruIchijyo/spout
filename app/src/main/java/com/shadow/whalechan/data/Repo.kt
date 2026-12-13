@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
@@ -24,37 +25,19 @@ object Keys {
     val sourceAiRss = booleanPreferencesKey("source_ai")
     val accent = stringPreferencesKey("accent")
     val lastSeed = stringPreferencesKey("last_seed_title")
+    val seenSeeds = stringPreferencesKey("seen_seed_titles")
 }
 
 class Repo(private val context: Context) {
     private val file get() = File(context.filesDir, "episodes.json")
 
-    fun settingsFlow(): Flow<AppSettings> = context.dataStore.data.map { p ->
-        AppSettings(
-            deliveryHour = p[Keys.hour] ?: 9,
-            deliveryMinute = p[Keys.minute] ?: 0,
-            language = p[Keys.language] ?: "en",
-            scriptOnly = p[Keys.scriptOnly] ?: false,
-            sourceHn = p[Keys.sourceHn] ?: true,
-            sourceReddit = p[Keys.sourceReddit] ?: true,
-            sourceAiRss = p[Keys.sourceAiRss] ?: true,
-            accentName = p[Keys.accent] ?: "Blue",
-        )
-    }
+    fun settingsFlow(): Flow<AppSettings> = context.dataStore.data.map { it.toSettings() }
+
+    suspend fun readSettings(): AppSettings = context.dataStore.data.first().toSettings()
 
     suspend fun updateSettings(transform: (AppSettings) -> AppSettings) {
         context.dataStore.edit { p ->
-            val cur = AppSettings(
-                deliveryHour = p[Keys.hour] ?: 9,
-                deliveryMinute = p[Keys.minute] ?: 0,
-                language = p[Keys.language] ?: "en",
-                scriptOnly = p[Keys.scriptOnly] ?: false,
-                sourceHn = p[Keys.sourceHn] ?: true,
-                sourceReddit = p[Keys.sourceReddit] ?: true,
-                sourceAiRss = p[Keys.sourceAiRss] ?: true,
-                accentName = p[Keys.accent] ?: "Blue",
-            )
-            val s = transform(cur)
+            val s = transform(p.toSettings())
             p[Keys.hour] = s.deliveryHour
             p[Keys.minute] = s.deliveryMinute
             p[Keys.language] = s.language
@@ -66,14 +49,31 @@ class Repo(private val context: Context) {
         }
     }
 
-    suspend fun getLastSeedTitle(): String {
-        var v = ""
-        context.dataStore.edit { p -> v = p[Keys.lastSeed] ?: "" }
-        return v
+    suspend fun getSeenTitles(): Set<String> {
+        val raw = context.dataStore.data.first()[Keys.seenSeeds].orEmpty()
+        if (raw.isBlank()) {
+            val last = context.dataStore.data.first()[Keys.lastSeed].orEmpty()
+            return if (last.isBlank()) emptySet() else setOf(last)
+        }
+        return runCatching {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { arr.getString(it) }.toSet()
+        }.getOrElse { emptySet() }
     }
 
-    suspend fun setLastSeedTitle(title: String) {
-        context.dataStore.edit { p -> p[Keys.lastSeed] = title }
+    suspend fun rememberSeedTitle(title: String) {
+        if (title.isBlank()) return
+        context.dataStore.edit { p ->
+            val current = runCatching {
+                val arr = JSONArray(p[Keys.seenSeeds] ?: "[]")
+                (0 until arr.length()).map { arr.getString(it) }.toMutableList()
+            }.getOrElse { mutableListOf() }
+            current.removeAll { it.equals(title, ignoreCase = true) }
+            current.add(0, title)
+            val trimmed = current.take(80)
+            p[Keys.seenSeeds] = JSONArray(trimmed).toString()
+            p[Keys.lastSeed] = title
+        }
     }
 
     fun loadEpisodes(): MutableList<Episode> {
@@ -97,21 +97,53 @@ class Repo(private val context: Context) {
         saveEpisodes(list.sortedByDescending { it.createdAt })
     }
 
+    /** Replace episode for a given date (keeps one episode per date). */
+    fun replaceForDate(date: String, episode: Episode): Episode {
+        val list = loadEpisodes().filterNot { it.date == date }.toMutableList()
+        val fixed = episode.copy(date = date)
+        list.add(0, fixed)
+        saveEpisodes(list.sortedByDescending { it.createdAt })
+        return fixed
+    }
+
     fun getByDate(date: String): Episode? = loadEpisodes().firstOrNull { it.date == date }
     fun getById(id: String): Episode? = loadEpisodes().firstOrNull { it.id == id }
 
-    fun toggleFavorite(id: String) {
+    fun toggleFavorite(id: String): Episode? {
         val list = loadEpisodes()
         val idx = list.indexOfFirst { it.id == id }
-        if (idx >= 0) { list[idx] = list[idx].copy(favorite = !list[idx].favorite); saveEpisodes(list) }
+        if (idx >= 0) {
+            val updated = list[idx].copy(favorite = !list[idx].favorite)
+            list[idx] = updated
+            saveEpisodes(list)
+            return updated
+        }
+        return null
     }
 
-    fun markPosted(id: String, posted: Boolean) {
+    fun markPosted(id: String, posted: Boolean): Episode? {
         val list = loadEpisodes()
         val idx = list.indexOfFirst { it.id == id }
-        if (idx >= 0) { list[idx] = list[idx].copy(posted = posted); saveEpisodes(list) }
+        if (idx >= 0) {
+            val updated = list[idx].copy(posted = posted)
+            list[idx] = updated
+            saveEpisodes(list)
+            return updated
+        }
+        return null
     }
 }
+
+private fun androidx.datastore.preferences.core.Preferences.toSettings(): AppSettings = AppSettings(
+    deliveryHour = this[Keys.hour] ?: 9,
+    deliveryMinute = this[Keys.minute] ?: 0,
+    language = this[Keys.language] ?: "en",
+    scriptOnly = this[Keys.scriptOnly] ?: false,
+    sourceHn = this[Keys.sourceHn] ?: true,
+    sourceReddit = this[Keys.sourceReddit] ?: true,
+    sourceAiRss = this[Keys.sourceAiRss] ?: true,
+    accentName = this[Keys.accent] ?: "Blue",
+)
 
 private fun Episode.toJson(): JSONObject = JSONObject().apply {
     put("id", id); put("date", date); put("sourceTitle", sourceTitle); put("sourceUrl", sourceUrl)

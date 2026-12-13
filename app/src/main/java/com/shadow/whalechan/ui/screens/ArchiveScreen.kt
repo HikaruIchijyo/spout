@@ -30,6 +30,8 @@ fun ArchiveScreen(
     episodes: List<Episode>,
     onToggleFavorite: (String) -> Unit,
     onMarkPosted: (String, Boolean) -> Unit,
+    onCopied: () -> Unit,
+    onShared: () -> Unit,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -44,7 +46,7 @@ fun ArchiveScreen(
                 HairlineCard(Modifier.fillMaxWidth()) {
                     EmptyState(
                         title = "No episodes yet",
-                        body = "When today's story is made, it shows up here. Your future TikTok stash."
+                        body = "Generate today's episode on the Today tab. Saved episodes will show up here."
                     )
                 }
             }
@@ -55,22 +57,28 @@ fun ArchiveScreen(
                     Column {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(ep.date, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                            Text(if (ep.posted) "POSTED" else "DRAFT", style = MaterialTheme.typography.labelSmall, color = if (ep.posted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(if (ep.posted) "POSTED ON TIKTOK" else "NOT POSTED", style = MaterialTheme.typography.labelSmall, color = if (ep.posted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Spacer(Modifier.height(6.dp))
                         Text(ep.hook, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(4.dp))
+                        Text(ep.sourceTitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(4.dp))
                         Text(ep.punchline, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(10.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterPill("Copy", selected = false, onClick = { clipboard.setText(AnnotatedString(ep.caption)) })
+                            FilterPill("Copy", selected = false, onClick = { clipboard.setText(AnnotatedString(ep.caption)); onCopied() })
                             FilterPill("Share", selected = false, onClick = {
                                 val intent = Intent(Intent.ACTION_SEND).apply {
                                     type = "text/plain"; putExtra(Intent.EXTRA_TEXT, ep.caption)
                                 }
                                 context.startActivity(Intent.createChooser(intent, "Share episode"))
+                                onShared()
                             })
-                            FilterPill(if (ep.posted) "Posted" else "Post", selected = ep.posted, onClick = { onMarkPosted(ep.id, !ep.posted) })
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterPill(if (ep.posted) "Posted on TikTok" else "Mark posted", selected = ep.posted, onClick = { onMarkPosted(ep.id, !ep.posted) })
                             FilterPill(if (ep.favorite) "Saved" else "Save", selected = ep.favorite, onClick = { onToggleFavorite(ep.id) })
                         }
                     }

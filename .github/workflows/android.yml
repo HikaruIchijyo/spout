@@ -2,10 +2,9 @@ name: Android CI
 
 on:
   push:
-    branches: [ main, master ]
     tags: [ 'v*' ]
-  pull_request:
   workflow_dispatch:
+  pull_request:
 
 jobs:
   build:
@@ -41,10 +40,16 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle :app:assembleRelease
 
-      - name: Rename APK
+      - name: Resolve version
+        id: ver
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then VERSION="0.0.1"; fi
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then VERSION="dev"; fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Rename APK
+        run: |
           mkdir -p dist
           APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
           cp "$APK" "dist/Whalechan-Daily-v${VERSION}.apk"
@@ -53,36 +58,15 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Whalechan-Daily-v0.0.1
-          path: dist/Whalechan-Daily-v0.0.1.apk
+          name: Whalechan-Daily-v${{ env.VERSION }}
+          path: dist/Whalechan-Daily-v${{ env.VERSION }}.apk
 
       - name: Publish prerelease
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          name: Whalechan Daily v0.0.1 (Pre-release)
+          name: Whalechan Daily v${{ env.VERSION }} (Pre-release)
           prerelease: true
           generate_release_notes: false
-          body: |
-            ## Whalechan Daily v0.0.1 (Pre-release)
-
-            First pre-release of **Whalechan Daily** — a daily Whale-chan story episode app for TikTok.
-
-            ### What's included
-            - **Daily auto episode**: finds a trending/relatable story (HN, r/ProgrammersHumor, AI/LLM RSS), writes a Whale-chan bit, and assembles 9:16 panel cards.
-            - **Today**: swipeable hook → beats → punchline panels, copy/share caption + hashtags, mark posted/saved.
-            - **Archive**: saved past episodes with favorite/posted status.
-            - **Settings**: delivery time, source toggles, language (EN/中文), script-only mode, accent theme.
-            - **UI**: Stream dark/glass theme (DESIGN.md), Bricolage Grotesque + Figtree, adaptive icon.
-            - **Build**: R8 minified + resources shrunk, signed release APK.
-
-            ### Install
-            1. Download `Whalechan-Daily-v0.0.1.apk` below.
-            2. Open it on your Android phone and allow install if prompted.
-            3. Grant notification permission so the daily episode alert can appear.
-
-            ### Notes
-            - Package: `com.shadow.whalechan`
-            - Min Android: 8.0 (API 26)
-            - Art credit: Whale-chan community fan art ([deepseek-whalechan](https://github.com/Neko3000/deepseek-whalechan), non-commercial). Not affiliated with DeepSeek.
-          files: dist/Whalechan-Daily-v0.0.1.apk
+          body_path: RELEASE_NOTES.md
+          files: dist/Whalechan-Daily-v${{ env.VERSION }}.apk

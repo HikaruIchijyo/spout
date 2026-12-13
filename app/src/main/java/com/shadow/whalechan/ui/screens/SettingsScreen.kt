@@ -26,6 +26,7 @@ import com.shadow.whalechan.ui.theme.AccentPalette
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
+    busy: Boolean,
     onUpdate: ((AppSettings) -> AppSettings) -> Unit,
     onGenerateNow: () -> Unit,
 ) {
@@ -41,7 +42,7 @@ fun SettingsScreen(
                 Column {
                     Text("Delivery time", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
                     Spacer(Modifier.height(4.dp))
-                    Text("Whale-chan drops a fresh episode around this time.", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+                    Text("Whale-chan drops a fresh episode around this time (if sources are available).", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(7 to 0, 9 to 0, 12 to 0, 18 to 0).forEach { (h, m) ->
@@ -52,7 +53,9 @@ fun SettingsScreen(
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    PillButton(text = "Generate now", onClick = onGenerateNow)
+                    PillButton(text = if (busy) "Generating…" else "Generate now", onClick = onGenerateNow, enabled = !busy)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Generates a fresh episode for today and saves it. You'll see a confirmation message.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                 }
             }
         }
@@ -67,6 +70,8 @@ fun SettingsScreen(
                         FilterPill("English", selected = settings.language == "en", onClick = { onUpdate { it.copy(language = "en") } })
                         FilterPill("中文", selected = settings.language == "zh", onClick = { onUpdate { it.copy(language = "zh") } })
                     }
+                    Spacer(Modifier.height(8.dp))
+                    Text("Language applies to newly generated episodes.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                 }
             }
         }
@@ -79,15 +84,17 @@ fun SettingsScreen(
                     SwitchRow("Reddit r/ProgrammersHumor", settings.sourceReddit) { v -> onUpdate { it.copy(sourceReddit = v) } }
                     SwitchRow("AI / LLM news", settings.sourceAiRss) { v -> onUpdate { it.copy(sourceAiRss = v) } }
                 }
+                Spacer(Modifier.height(6.dp))
+                Text("The app picks a real story from enabled sources, then writes a Whale-chan bit. If sources are unavailable, it uses a built-in fallback story.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
             }
         }
 
         item { SectionHeader("Format") }
         item {
             HairlineCard(Modifier.fillMaxWidth()) {
-                SwitchRow("Script only (no panel images)", settings.scriptOnly) { v -> onUpdate { it.copy(scriptOnly = v) } }
+                SwitchRow("Script only (hide panel images)", settings.scriptOnly) { v -> onUpdate { it.copy(scriptOnly = v) } }
                 Spacer(Modifier.height(4.dp))
-                Text("Panels use bundled Whale-chan art. Script-only mode is lighter.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                Text("Panels use bundled Whale-chan art. Script-only mode hides images and shows the text beats.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
             }
         }
 
@@ -108,6 +115,19 @@ fun SettingsScreen(
                             FilterPill(a.name, selected = settings.accentName == a.name, onClick = { onUpdate { it.copy(accentName = a.name) } })
                         }
                     }
+                }
+            }
+        }
+
+        item { SectionHeader("How it works") }
+        item {
+            HairlineCard(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("1. Generate an episode (or wait for the daily schedule).", style = MaterialTheme.typography.bodyMedium, color = cs.onSurface)
+                    Text("2. Copy the caption or share it.", style = MaterialTheme.typography.bodyMedium, color = cs.onSurface)
+                    Text("3. Post to TikTok yourself, then tap “Mark posted on TikTok”.", style = MaterialTheme.typography.bodyMedium, color = cs.onSurface)
+                    Spacer(Modifier.height(4.dp))
+                    Text("“Posted” is only a local tracker in this app — it does not auto-post to TikTok.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                 }
             }
         }

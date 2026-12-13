@@ -41,4 +41,4 @@ UI follows [`DESIGN.md`](./DESIGN.md) (Stream system): dark-first `#0B0C0F`, war
 - **Code**: MIT (see `LICENSE`).
 - **Character/art**: Whale-chan / DeepSeek Whale-chan is a community fan creation (not officially affiliated with DeepSeek). Bundled art is from the [Neko3000/deepseek-whalechan](https://github.com/Neko3000/deepseek-whalechan) project (community fan art, **non-commercial**; see that repo's license/attribution). Please keep attribution and do not use the art commercially.
 
-Package: `com.shadow.whalechan` · version `0.0.1` (pre-release).
+Package: `com.shadow.whalechan` · version `0.0.2` (pre-release).
