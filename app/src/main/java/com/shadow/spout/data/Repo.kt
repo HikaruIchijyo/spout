@@ -94,11 +94,11 @@ class Repo(private val context: Context) {
     // --------------------------------------------------------------- art variety
 
     /**
-     * Poster keys of the most recent episode, newest first.
+     * Art keys of the most recent episode, newest first.
      *
      * Deliberately only one episode's worth: the engine fills a panel set by
-     * stepping through the ten variants, so knowing the previous set lets it
-     * take the opposite half and two episodes in a row never share a poster.
+     * drawing five images the previous episode did not use, so knowing just the
+     * last set keeps two days in a row from sharing a picture.
      */
     suspend fun getArtHistory(): Set<String> =
         readStrings(Keys.artHistory, ART_WINDOW).take(ART_PER_EPISODE).toSet()

@@ -12,7 +12,7 @@ data class Episode(
     val punchline: String,
     val caption: String,
     val hashtags: List<String>,
-    val artKeys: List<String>, // poster variant keys, e.g. "poster:7"
+    val artKeys: List<String>, // bundled art file names, e.g. "whalechan-comic-....webp"
     val createdAt: Long = System.currentTimeMillis(),
     val favorite: Boolean = false,
     val posted: Boolean = false,

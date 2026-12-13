@@ -79,10 +79,14 @@ class StoryEngineTest {
             assertEquals("episode on day $i needs 3 beats", 3, episode.beats.size)
 
             assertEquals("episode on day $i must carry 5 panels", 5, episode.artKeys.size)
-            assertEquals("posters repeat inside day $i: ${episode.artKeys}", 5, episode.artKeys.distinct().size)
+            assertEquals("art repeats inside day $i: ${episode.artKeys}", 5, episode.artKeys.distinct().size)
             assertTrue(
-                "day $i reused a poster from the previous day: ${episode.artKeys}",
+                "day $i reused art from the previous day: ${episode.artKeys}",
                 episode.artKeys.none { it in previousArt },
+            )
+            assertTrue(
+                "day $i used an unknown art file: ${episode.artKeys}",
+                episode.artKeys.all { it in StoryEngine.ART_FILES },
             )
             previousArt = episode.artKeys.toSet()
 
@@ -103,7 +107,7 @@ class StoryEngineTest {
     }
 
     @Test
-    fun chineseEpisodesAreFilledAndKeepPostersApart() {
+    fun chineseEpisodesAreFilledAndKeepArtApart() {
         val settings = AppSettings(language = "zh")
         var previousArt = emptySet<String>()
         val recentScripts = ArrayDeque<String>()
@@ -128,7 +132,7 @@ class StoryEngineTest {
             assertFilled(episode.punchline, "zh punchline day $i")
             assertEquals(5, episode.artKeys.distinct().size)
             assertTrue(
-                "zh day $i reused a poster: ${episode.artKeys}",
+                "zh day $i reused art: ${episode.artKeys}",
                 episode.artKeys.none { it in previousArt },
             )
             previousArt = episode.artKeys.toSet()
@@ -156,5 +160,31 @@ class StoryEngineTest {
         val episode = StoryEngine.makeEpisode(seed, AppSettings(), day(1))
         assertFalse(episode.isFallback)
         assertEquals("feed", episode.seedKind)
+    }
+
+    @Test
+    fun artPoolIsBigEnoughToRotate() {
+        assertTrue(
+            "art pool lost its variety: ${StoryEngine.ART_FILES.size} images",
+            StoryEngine.ART_FILES.size >= 20,
+        )
+        assertTrue(
+            "every art key must point at a bundled webp",
+            StoryEngine.ART_FILES.all { it.endsWith(".webp") },
+        )
+
+        var previous = emptySet<String>()
+        val used = mutableSetOf<String>()
+        repeat(10) { i ->
+            val episode = StoryEngine.makeEpisode(
+                seed = StorySeed("Story number $i breaks production", "", "Hacker News", 5),
+                settings = AppSettings(),
+                date = day(200 + i),
+                usedArtKeys = previous,
+            )
+            previous = episode.artKeys.toSet()
+            used += episode.artKeys
+        }
+        assertTrue("ten days only showed ${used.size} different images", used.size >= 15)
     }
 }

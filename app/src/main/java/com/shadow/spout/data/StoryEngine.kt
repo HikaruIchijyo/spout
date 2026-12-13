@@ -21,14 +21,48 @@ import kotlin.random.Random
  * Variety is enforced, not hoped for:
  *  - every generated line has a stable id and the last few episodes' ids are avoided,
  *  - each mood owns a pool of 8 hooks / 6 reactions / 8 punchlines (6 / 4 / 5 in 中文),
- *  - posters use 10 procedural variants; two consecutive episodes never share one,
+ *  - panels draw the bundled Whale-chan art; an episode never reuses the previous
+ *    episode's five images and the pool is big enough to rotate for days,
  *  - seen titles expire after 30 days instead of blocking a story forever.
  */
 object StoryEngine {
 
-    const val ART_VARIANTS = 10
+    /**
+     * The bundled character art (from the deepseek-whalechan fan-art pack).
+     * Every panel shows Whale-chan; five different images per episode.
+     */
+    val ART_FILES: List<String> = listOf(
+        "whalechan-comic-brain-backup-recovery.webp",
+        "whalechan-comic-bug-transparency-badge.webp",
+        "whalechan-comic-carbon-based-love-reply.webp",
+        "whalechan-comic-css-minimal-motion.webp",
+        "whalechan-comic-debugger-traffic-light.webp",
+        "whalechan-comic-fat-whale-wordplay.webp",
+        "whalechan-comic-lunch-stability-test.webp",
+        "whalechan-comic-perfect-start-rate.webp",
+        "whalechan-comic-qwen-translation-contractor.webp",
+        "whalechan-comic-refrigerator-loophole.webp",
+        "whalechan-comic-script-deletion-meaning-theft.webp",
+        "whalechan-comic-server-self-play.webp",
+        "whalechan-comic-start-writing-loop.webp",
+        "whalechan-comic-tetris-break-reward.webp",
+        "whalechan-comic-zero-action-loyalty.webp",
+        "whalechan-post-answer-delivered.webp",
+        "whalechan-post-low-power-mode.webp",
+        "whalechan-post-rice-to-reason.webp",
+        "whalechan-poster-dream-computing.webp",
+        "whalechan-poster-reasoning-conductor.webp",
+        "whalechan-poster-rice-energy.webp",
+        "whalechan-banner-first-bite.webp",
+        "whalechan-banner-rice-before-reason.webp",
+        "whalechan-banner-rice-bowl-closeup.webp",
+        "whalechan-hero-banner.webp",
+        "whalechan-standard-character-portrait.webp",
+    )
+
+    val ART_VARIANTS: Int get() = ART_FILES.size
     private const val VARIETY_WINDOW = 8
-    private const val UA = "Spout/0.0.4 (daily episode app)"
+    private const val UA = "Spout/0.0.5 (daily episode app)"
 
     private val interesting = setOf(
         "bug", "error", "crash", "broke", "fail", "fix", "ai", "model", "llm", "gpt", "claude", "gemini",
@@ -327,15 +361,11 @@ object StoryEngine {
 
     private fun pickArt(title: String, salt: Int, usedArtKeys: Set<String>): List<String> {
         val r = Random((title.hashCode() * 31 + salt) and Int.MAX_VALUE)
-        // Five panels over ten variants: each episode gets one whole parity class
-        // (0,2,4,6,8 or 1,3,5,7,9). Two classes exist, so picking the one the last
-        // episode did not use makes back-to-back repeats impossible.
-        val classes = (0..1).map { parity -> (0 until ART_VARIANTS).filter { it % 2 == parity } }
-        val scored = classes.map { cls -> cls to cls.count { "poster:$it" in usedArtKeys } }
-        val fewest = scored.minOf { it.second }
-        val cls = scored.filter { it.second == fewest }.let { it[r.nextInt(it.size)].first }
-        val offset = r.nextInt(cls.size)
-        return (0 until 5).map { i -> "poster:${cls[(offset + i) % cls.size]}" }
+        // Five panels, one image each: draw from the whole pool but skip whatever the
+        // previous episode used, so two days in a row can never repeat a picture.
+        val fresh = ART_FILES.filter { it !in usedArtKeys }
+        val pool = if (fresh.size >= 5) fresh else ART_FILES
+        return pool.shuffled(r).take(5)
     }
 
     private fun mood(seed: StorySeed): Mood {

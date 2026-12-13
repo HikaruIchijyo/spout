@@ -1,6 +1,6 @@
 # Spout
 
-A small Android app that auto-makes a daily **dev-humor** episode for TikTok (hook + 3 beats + punchline + 9:16 panel cards + ready caption/hashtags). Spout is the whale mascot: a sticker drawn in the app, spouting water, not borrowed art.
+A small Android app that auto-makes a daily **dev-humor** episode for TikTok (hook + 3 beats + punchline + 9:16 panel cards + ready caption/hashtags). Spout is the whale-girl mascot (鲸鱼娘): every panel uses the bundled Whale-chan character art.
 
 Built with **Kotlin + Jetpack Compose (Material 3)** using the Stream dark/glass UI system (`DESIGN.md`).
 
@@ -10,7 +10,7 @@ Built with **Kotlin + Jetpack Compose (Material 3)** using the Stream dark/glass
   1. find a story from public sources (Hacker News front page, r/ProgrammersHumor, AI/LLM news RSS),
   2. score & pick a relatable/light one (skips repeats for 30 days),
   3. write a Spout bit (hook / beats / punchline / caption),
-  4. assemble 5 ready-to-post 9:16 panels (hook / beats / punchline) with generated poster art,
+  4. assemble 5 ready-to-post 9:16 panels (hook / beats / punchline) with Whale-chan art,
   5. save it and post a notification.
 - **Today**: swipe the panels, open the full-screen carousel, **Save panels** to Photos or **Share panels** as images, copy the caption, mark posted/saved.
 - **Panels are real images**: each one is drawn at 1080×1920 and written to `Pictures/Spout` (or shared as JPEGs), so what you preview is exactly what gets posted. Preview and export share one render pipeline, so the bitmap on screen is byte-for-byte what gets saved.
@@ -26,8 +26,8 @@ The 0.0.3 build reused lines and pictures; this one is built to avoid that:
 
 - **Scripts have ids.** Every hook, beat and punchline carries a stable id, and the last 40 used ids are skipped when a role has anything fresh left. Each mood (bug / AI / deploy / slow / meta / generic) owns 8 hooks, 6 reactions, 8 third beats and 8 punchlines in English, 6 / 4 / 5 / 6 in 中文.
 - **Stories expire.** Seen titles are dated and free up after 30 days instead of being blocked forever, and matching is whole-word, so "AI" no longer matches "said".
-- **Posters are generated.** Ten seeded 1080×1920 backdrops are drawn at render time with a hand-built Spout sticker and a clear lower zone for text. Five panels step through one parity class of the ten, so panels never repeat inside an episode and two episodes in a row never share a poster.
-- **Legacy art still renders.** Episodes saved by older versions stored square `.webp` keys; those are blurred to fill the frame and fitted whole on top instead of being cropped.
+- **Art rotates.** 26 bundled Whale-chan pieces (comics, post cards, posters, banners and the character portrait). Each episode takes five the previous episode did not use, so panels never repeat inside an episode and two days in a row never share a picture; the pool lasts about five days before anything returns.
+- **Art is fitted, not cropped.** Square and wide images sit whole over a soft blurred backdrop instead of being cover-cropped, so the character is never cut off. Episodes saved by 0.0.4 (which stored `poster:N` keys) are remapped to the real art.
 
 ## Build
 
@@ -38,7 +38,7 @@ gradle :app:testDebugUnitTest
 gradle :app:assembleRelease
 ```
 
-Release builds are minified/shrunk with R8 (`minifyEnabled` + `shrinkResources`). `StoryEngineTest` simulates 90 days of episodes and fails if scripts or posters start repeating.
+Release builds are minified/shrunk with R8 (`minifyEnabled` + `shrinkResources`). `StoryEngineTest` simulates 90 days of episodes and fails if scripts or art start repeating.
 
 ## CI & release
 
@@ -51,6 +51,6 @@ UI follows [`DESIGN.md`](./DESIGN.md) (Stream system): dark-first `#0B0C0F`, war
 ## Credits & license
 
 - **Code**: MIT (see `LICENSE`).
-- **Art**: posters and the Spout sticker are generated in the app, so there is no bundled third-party artwork in new episodes. Legacy bundled images came from the [Neko3000/deepseek-whalechan](https://github.com/Neko3000/deepseek-whalechan) project (community fan art, **non-commercial**); that credit stays for old episodes.
+- **Art**: Whale-chan character art from the [Neko3000/deepseek-whalechan](https://github.com/Neko3000/deepseek-whalechan) project (community fan art, **non-commercial**).
 
-Package: `com.shadow.whalechan` (kept so updates install in place) · version `0.0.4` (pre-release).
+Package: `com.shadow.whalechan` (kept so updates install in place) · version `0.0.5` (pre-release).

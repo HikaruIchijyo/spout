@@ -1,41 +1,31 @@
-## Spout v0.0.4 (Pre-release)
+## Spout v0.0.5 (Pre-release)
 
-Whalechan Daily is now **Spout**, with a new name, icon and a story engine that stops repeating itself.
+Whale-chan is back on every panel — and she brought more outfits.
 
-### New name, new look
+### Whale-chan returns
 
-- Renamed to **Spout** everywhere: app name, repo, launcher icon, notification icon, notification text and gallery folder (`Pictures/Spout`).
-- New adaptive icon: whale with a water spout, plus a monochrome layer for themed icons.
-- Your installed app updates in place — the package stays `com.shadow.whalechan`.
+- The plain generated whale sticker is gone. Panels draw the real Whale-chan character art again (the deepseek-whalechan fan-art pack).
+- The art pool grew from 10 to **26 pieces**: 14 comics, 3 post cards, 3 posters, 3 banners, the hero banner and the character portrait.
+- Five different pictures per episode, taken from whatever the previous episode did not use — two days in a row never share one, and the pool now rotates for about five days before anything comes back.
+- The art is fitted whole over a soft blurred backdrop instead of cover-cropped, so no character gets cut off. The darkening layer is lighter, so she is easier to see.
+- Episodes saved by 0.0.4 still open on real art: their old generated-poster keys are remapped to Whale-chan images.
 
-### No more repeating scripts
+### Unchanged good bits
 
-- Every hook, beat and punchline now has a stable id; the last 40 used ids are skipped when a role has fresh options left.
-- Each mood (bug / AI / deploy / slow / meta / generic) has 8 hooks, 6 reactions, 8 third beats and 8 punchlines (6 / 4 / 5 / 6 in 中文), instead of the old handful.
-- Story matching is whole-word, so "AI" no longer matches "said" and similar titles stop slipping through.
-- Seen stories are dated and free up after 30 days instead of being blocked forever.
-
-### Generated poster art
-
-- Panels no longer cover-crop square comic art that had someone else's text baked in. Ten seeded 1080×1920 posters are drawn in the app: gradient water backdrop, bubbles, a hand-built Spout sticker and a clean lower zone for the caption text.
-- Five panels step through one half of the ten variants, so no episode repeats a poster and two episodes in a row never share one.
-- Episodes saved by older versions still open: their square art is blurred to fill the frame and fitted whole on top.
-- Preview and export use the same renderer, so what you see is exactly the JPEG that gets saved or shared.
-
-### Smaller things
-
-- Panel 1 now shows where the episode came from: **Source: Feed** or **Source: Joke bank**.
-- New unit test simulates 90 days of episodes and fails the build if scripts or posters start repeating. CI runs it before every release.
+- Distinct scripts: every hook, beat and punchline has a stable id and the last 40 used ids are skipped.
+- Story matching is whole-word, and seen stories free up after 30 days.
+- Panel 1 shows **Source: Feed** or **Source: Joke bank**.
+- Preview and export use the same renderer, so what you see is the JPEG that gets saved or shared.
+- Nothing is posted automatically; TikTok is still a manual upload and "Mark posted" is a local tracker.
 
 ### Install
 
-1. Download `Spout-v0.0.4.apk` below (signed).
-2. Open it and tap Install/Update; it upgrades the existing app.
+1. Download `Spout-v0.0.5.apk` below (signed).
+2. Open it and tap Install/Update; it upgrades the existing app in place.
 3. Open Spout and tap **Generate now** for a fresh episode.
 
 Notes:
 
 - Package: `com.shadow.whalechan` (unchanged so updates install in place)
 - Panels land in `Pictures/Spout` (Gallery/Photos)
-- Nothing is posted automatically; TikTok is still a manual upload, and "Mark posted" is a local tracker
-- Legacy bundled art credit: Whale-chan community fan art ([deepseek-whalechan](https://github.com/Neko3000/deepseek-whalechan), non-commercial). Not affiliated with DeepSeek or TikTok.
+- Character art credit: Whale-chan community fan art ([deepseek-whalechan](https://github.com/Neko3000/deepseek-whalechan), non-commercial). Not affiliated with DeepSeek or TikTok.

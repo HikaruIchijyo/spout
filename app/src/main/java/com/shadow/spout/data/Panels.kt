@@ -17,7 +17,7 @@ data class Panel(
  */
 object Panels {
     /** Used for episodes saved by older versions that stored fewer than 5 art keys. */
-    private val FALLBACK = (0 until StoryEngine.ART_VARIANTS).map { "poster:$it" }
+    private val FALLBACK = StoryEngine.ART_FILES
 
     fun build(episode: Episode): List<Panel> {
         val art = (episode.artKeys.filter { it.isNotBlank() } + FALLBACK).distinct()
