@@ -36,7 +36,7 @@ import kotlinx.coroutines.flow.collectLatest
 fun WhalechanDailyApp(vm: MainViewModel) {
     val settings by vm.settings.collectAsState()
     val episodes by vm.episodes.collectAsState()
-    val busy by vm.busy.collectAsState()
+    val gen by vm.gen.collectAsState()
     val accent = AccentPalette.firstOrNull { it.name == settings.accentName } ?: DefaultAccent
     val snackbar = remember { SnackbarHostState() }
 
@@ -47,6 +47,7 @@ fun WhalechanDailyApp(vm: MainViewModel) {
     AppTheme(accent = accent, glass = true, reducedMotion = false) {
         val cs = MaterialTheme.colorScheme
         var selected by remember { mutableStateOf(Dest.Today) }
+        var fullscreen by remember { mutableStateOf(false) }
         val dockInset = 64.dp + 12.dp + 24.dp
 
         CompositionLocalProvider(LocalDockInset provides dockInset) {
@@ -64,13 +65,13 @@ fun WhalechanDailyApp(vm: MainViewModel) {
                         when (selected) {
                             Dest.Today -> TodayScreen(
                                 episodes = episodes,
-                                busy = busy,
+                                gen = gen,
                                 scriptOnly = settings.scriptOnly,
                                 onGenerate = { vm.generateNow() },
                                 onToggleFavorite = { vm.toggleFavorite(it) },
                                 onMarkPosted = { id, posted -> vm.markPosted(id, posted) },
-                                onCopied = { vm.notifyCopied() },
-                                onShared = { vm.notifyShared() }
+                                onMessage = { vm.notify(it) },
+                                onFullscreenChange = { fullscreen = it }
                             )
                             Dest.Archive -> ArchiveScreen(
                                 episodes = episodes,
@@ -81,14 +82,16 @@ fun WhalechanDailyApp(vm: MainViewModel) {
                             )
                             Dest.Settings -> SettingsScreen(
                                 settings = settings,
-                                busy = busy,
+                                busy = gen.busy,
                                 onUpdate = { vm.updateSettings(it) },
                                 onGenerateNow = { vm.generateNow() }
                             )
                         }
                     }
                     Box(Modifier.align(Alignment.BottomCenter)) {
-                        Dock(selected = selected, onSelect = { selected = it })
+                        if (!fullscreen) {
+                            Dock(selected = selected, onSelect = { selected = it })
+                        }
                     }
                 }
             }

@@ -1,5 +1,10 @@
 package com.shadow.whalechan.data
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.StringReader
@@ -22,27 +27,52 @@ object StoryEngine {
 
     fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
-    fun findStory(settings: AppSettings, seenTitles: Set<String>): StorySeed {
-        val candidates = mutableListOf<StorySeed>()
-        if (settings.sourceHn) candidates += fetchRss("https://hnrss.org/frontpage", "HN")
+    /**
+     * Fetch every enabled source in parallel (so a dead feed can't add 8s per feed),
+     * then score and pick a story the user hasn't seen.
+     * [onStage] reports progress 0..1 so the UI can show a real progress bar.
+     */
+    suspend fun findStory(
+        settings: AppSettings,
+        seenTitles: Set<String>,
+        onStage: (Float, String) -> Unit = { _, _ -> },
+    ): StorySeed = coroutineScope {
+        onStage(0.06f, "Reading sources…")
+        val feeds = mutableListOf<Pair<String, String>>()
+        if (settings.sourceHn) feeds += "https://hnrss.org/frontpage" to "Hacker News"
         if (settings.sourceReddit) {
-            candidates += fetchRss("https://www.reddit.com/r/ProgrammersHumor/top.rss?t=day", "Reddit")
-            candidates += fetchRss("https://www.reddit.com/r/ProgrammersHumor/hot.rss", "Reddit")
+            feeds += "https://www.reddit.com/r/ProgrammersHumor/top.rss?t=day" to "Reddit"
+            feeds += "https://www.reddit.com/r/ProgrammersHumor/hot.rss" to "Reddit"
         }
         if (settings.sourceAiRss) {
-            candidates += fetchRss("https://hnrss.org/newest?q=AI+OR+LLM+OR+GPT&points=20", "AI")
-            candidates += fetchRss("https://hnrss.org/newest?q=bug+OR+outage+OR+deploy&points=10", "Tech")
+            feeds += "https://hnrss.org/newest?q=AI+OR+LLM+OR+GPT&points=20" to "AI"
+            feeds += "https://hnrss.org/newest?q=bug+OR+outage+OR+deploy&points=10" to "Tech"
         }
+
+        val results = feeds.map { (url, source) ->
+            async(Dispatchers.IO) { fetchRss(url, source) }
+        }.awaitAll()
+
+        onStage(0.34f, "Scoring the stories…")
+        val candidates = withContext(Dispatchers.Default) { results.flatten() }
+
         val fresh = candidates
             .filter { it.title.isNotBlank() }
             .filter { c -> seenTitles.none { seen -> sameStory(seen, c.title) } }
             .map { it.copy(score = score(it.title)) }
             .sortedByDescending { it.score }
+
+        onStage(0.44f, "Picking a fresh story…")
         val top = fresh.take(8)
-        if (top.isNotEmpty()) return top[Random.nextInt(top.size)]
-        // if everything was seen, allow repeats but prefer different from most recent
-        val any = candidates.filter { it.title.isNotBlank() }.map { it.copy(score = score(it.title)) }.sortedByDescending { it.score }
-        return any.firstOrNull() ?: fallback(seenTitles)
+        if (top.isNotEmpty()) return@coroutineScope top[Random.nextInt(top.size)]
+
+        // Everything was seen: allow a repeat, but avoid what is currently on screen.
+        val any = candidates
+            .filter { it.title.isNotBlank() }
+            .filter { c -> seenTitles.none { sameStory(it, c.title) } }
+            .map { it.copy(score = score(it.title)) }
+            .sortedByDescending { it.score }
+        any.firstOrNull() ?: fallback(seenTitles)
     }
 
     private fun sameStory(a: String, b: String): Boolean {
@@ -74,10 +104,10 @@ object StoryEngine {
     private fun fetchRss(url: String, source: String): List<StorySeed> {
         return runCatching {
             val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 8000
-                readTimeout = 8000
+                connectTimeout = 6000
+                readTimeout = 6000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "WhalechanDaily/0.0.1 (daily episode app)")
+                setRequestProperty("User-Agent", "WhalechanDaily/0.0.3 (daily episode app)")
                 setRequestProperty("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml, */*")
             }
             val code = conn.responseCode
@@ -184,7 +214,16 @@ object StoryEngine {
     private fun pickArt(title: String, salt: Int): List<String> {
         val t = title.lowercase()
         val pool = artPool()
-        val hero = "whalechan-standard-character-portrait.webp"
+        val seed = abs(t.hashCode() + salt)
+
+        val heroes = listOf(
+            "whalechan-standard-character-portrait.webp",
+            "whalechan-post-rice-to-reason.webp",
+            "whalechan-post-low-power-mode.webp",
+            "whalechan-banner-rice-bowl-closeup.webp",
+        )
+        val hero = heroes[seed % heroes.size]
+
         val comic = when {
             listOf("bug","error","crash","fail","broke","500","outage","incident").any { t.contains(it) } -> "whalechan-comic-script-deletion-meaning-theft.webp"
             listOf("start","soon","later","procrast","delay","deadline","meeting").any { t.contains(it) } -> "whalechan-comic-start-writing-loop.webp"
@@ -196,17 +235,15 @@ object StoryEngine {
                 "whalechan-comic-perfect-start-rate.webp",
                 "whalechan-comic-script-deletion-meaning-theft.webp",
                 "whalechan-comic-brain-backup-recovery.webp"
-            )[abs((t.hashCode() + salt)) % 4]
+            )[seed % 4]
         }
-        val rest = pool.filter { it != hero && it != comic }.shuffled(Random(abs(t.hashCode() + salt)))
-        val picked = mutableListOf<String>()
-        picked += hero
-        picked += comic
-        picked += rest.take(2)
-        // ensure 4 unique
-        val unique = picked.distinct().toMutableList()
-        for (p in pool) if (unique.size < 4 && p !in unique) unique += p
-        return unique.take(4)
+
+        val rest = pool.filter { it != hero && it != comic }
+            .shuffled(Random(seed))
+        val picks = (listOf(hero, comic) + rest).distinct()
+        val unique = mutableListOf<String>()
+        for (i in 0 until 5) unique += picks[i % picks.size]
+        return unique.distinct()
     }
 
     private enum class Mood { BUG, AI, DEPLOY, SLOW, META }

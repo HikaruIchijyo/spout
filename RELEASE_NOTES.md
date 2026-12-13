@@ -1,31 +1,35 @@
-## Whalechan Daily v0.0.2 (Pre-release)
+## Whalechan Daily v0.0.3 (Pre-release)
 
-Fix release for **Whalechan Daily** (package `com.shadow.whalechan`) — a daily Whale-chan story episode app for TikTok.
+This release makes the episode actually **postable on TikTok as a photo carousel** — panels are now real 9:16 images you can save or share, with a full-screen preview and a generation progress bar.
 
-### What's fixed
-- **Generate now works reliably:** generates a fresh episode for today with visible loading/success/error feedback (no silent double-trigger).
-- **New stories actually change:** story picker uses live sources (Hacker News, r/ProgrammersHumor, AI/LLM RSS) with seen-history so episodes don't repeat the same headline; fallback bank is larger and rotated.
-- **Varied scripts & panels:** hooks/beats/punchlines now vary by story type, and panel art is picked/rotated per episode (not the same 4 images every time).
-- **Copy / Share / Save / Posted feedback:** every action shows a confirmation message so it's clear it worked.
-- **"Posted" clarified:** "Mark posted on TikTok" is a local tracker inside the app (it does not auto-post to TikTok).
-- **Clearer flow:** first-run instructions, source story + "Open source link", regenerate button, and script-only mode that hides panel images.
-- **CI runs once:** workflow triggers on version tags/manual/PR (no duplicate main+tag runs). Release artifact is named `Whalechan-Daily-v<version>.apk`.
+### New in 0.0.3
+- **Save panels to Photos** — every panel is rendered as a 1080×1920 image and written to `Pictures/WhalechanDaily` in the Gallery (MediaStore, no permission needed on Android 10+).
+- **Share panels as images** — the share sheet now receives the 5 panels as images (`ACTION_SEND_MULTIPLE`, in order) plus the caption, so TikTok/other apps get pictures, not just text.
+- **Copy caption** stays its own button, so the flow is: Save/Share panels → Create › Photos in TikTok → paste caption.
+- **Full-screen carousel** — tap a panel (or "Full screen") for an immersive, swipeable 9:16 viewer with Save / Share / Copy caption / Mark posted; tap to show/hide controls, system bars hidden.
+- **WYSIWYG panels** — the carousel shows the exact bitmap that gets saved/shared (same layout, fonts, text wrapping).
+- **Generation progress** — generating now shows the current stage ("Reading sources…", "Writing the Whale-chan bit…", …), a percentage, elapsed seconds and an estimated time left.
+- **Faster, more reliable generation** — all RSS sources are fetched in parallel, so one dead feed can't stall the run; timeouts reduced to 6s.
+- **More panel variety** — 5 unique images per episode (hero rotates too), matched to the story type.
 
-### What's included
-- **Today:** hook + swipeable 9:16 panel cards + beats + punchline + caption/hashtags, copy/share, save, mark posted.
-- **Archive:** saved episodes with posted/saved status.
-- **Settings:** delivery time, source toggles, language (EN/中文), script-only mode, accent theme.
-- **Daily auto job:** schedules a morning episode and posts a notification (when permission is granted).
-- **UI:** Stream dark/glass theme (DESIGN.md), Bricolage Grotesque + Figtree, adaptive icon.
+### Still included
+- **Today:** hook, swipeable panels, beats, punchline, source link, caption/hashtags.
+- **Archive:** past episodes with posted/saved status.
+- **Settings:** delivery time, source toggles, language (EN/中文), script-only mode, accent.
+- **Daily auto job:** morning episode + notification.
 - **Build:** signed release APK, R8 minified + resources shrunk.
+- **CI:** one workflow run per tag (tags/manual/PR only).
 
 ### Install
-1. Download `Whalechan-Daily-v0.0.2.apk` below.
-2. Open it on your Android phone and allow install if prompted.
-3. Grant notification permission so the daily episode alert can appear.
-4. Tap **Generate today's episode**, then copy/share the caption and post to TikTok yourself.
+1. Download `Whalechan-Daily-v0.0.3.apk` below (signed).
+2. Update over the existing app (same package, higher version code).
+3. On **Today**, tap **Generate new episode**, watch the progress bar.
+4. Tap a panel → **Full screen** carousel → **Save panels** or **Share panels**.
+5. In TikTok: **Create › Photos**, pick the 5 images in order, paste the caption from **Copy caption**, post.
+6. Tap **Mark posted** in the app (a local tracker — it never uploads for you).
 
 ### Notes
 - Package: `com.shadow.whalechan`
 - Min Android: 8.0 (API 26)
-- Art/character credit: Whale-chan community fan art ([deepseek-whalechan](https://github.com/Neko3000/deepseek-whalechan), non-commercial). Not affiliated with DeepSeek.
+- Files land in `Pictures/WhalechanDaily` (Gallery/Photos).
+- Art/character credit: Whale-chan community fan art ([deepseek-whalechan](https://github.com/Neko3000/deepseek-whalechan), non-commercial). Not affiliated with DeepSeek or TikTok.
