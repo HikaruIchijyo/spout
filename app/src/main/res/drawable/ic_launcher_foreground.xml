@@ -1,18 +1,10 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- Whale body -->
-    <path
-        android:fillColor="#F5F1E8"
-        android:pathData="M30,54 C30,40 39,32 52,32 C63,32 71,37 74,45 L84,40 L87,48 L77,52 C77.5,54 77.5,56 77,58 L85,65 L80,72 L72,65 C68,71 61,74 52,74 C39,74 30,66 30,54 Z"/>
-    <!-- Eye -->
-    <path android:fillColor="#0B0C0F" android:pathData="M47,50 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0"/>
-    <path android:fillColor="#60A5FA" android:pathData="M48.2,48.8 m-1.2,0 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0"/>
-    <!-- Cheek -->
-    <path android:fillColor="#60A5FA" android:fillAlpha="0.35" android:pathData="M56,56 m-3.5,0 a3.5,2.5 0 1,0 7,0 a3.5,2.5 0 1,0 -7,0"/>
-    <!-- Rice bowl accent -->
-    <path android:fillColor="#60A5FA" android:pathData="M38,74 L64,74 L60,82 C58,84 44,84 42,82 Z"/>
-    <path android:fillColor="#F5F1E8" android:fillAlpha="0.9" android:pathData="M42,72 C44,68 58,68 60,72 L60,74 L42,74 Z"/>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.82" android:scaleY="0.82" android:pivotX="54" android:pivotY="54">
+        <path android:fillColor="#6CC4FF" android:pathData="M32,64 C22,64 15,57 15,46 C20,51 25,51 29,48 C27,44 27,40 30,36 C36,42 40,51 40,60 Z" />
+        <path android:fillColor="#6CC4FF" android:pathData="M26,62 A26,18 0 1,1 78,62 A26,18 0 1,1 26,62 Z" />
+        <path android:fillColor="#E8F6FF" android:pathData="M29,67 C41,83 66,83 78,66 C66,75 41,75 29,67 Z" />
+        <path android:fillColor="#0B1B2B" android:pathData="M66,57 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+        <path android:fillColor="#FFFFFF" android:pathData="M56,31 m-3.4,0 a3.4,3.4 0 1,0 6.8,0 a3.4,3.4 0 1,0 -6.8,0 M48,26 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0 M64,26 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M56,44 L56,38" />
+    </group>
 </vector>

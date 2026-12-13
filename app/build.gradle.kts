@@ -5,15 +5,15 @@ plugins {
 }
 
 android {
-    namespace = "com.shadow.whalechan"
+    namespace = "com.shadow.spout"
     compileSdk = 35
 
     defaultConfig {
         applicationId = "com.shadow.whalechan"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.0.3"
+        versionCode = 4
+        versionName = "0.0.4"
 
         vectorDrawables { useSupportLibrary = true }
     }
@@ -59,6 +59,9 @@ android {
         compose = true
         buildConfig = true
     }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -85,4 +88,6 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.8.4")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
+
+    testImplementation("junit:junit:4.13.2")
 }

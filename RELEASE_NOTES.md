@@ -1,35 +1,41 @@
-## Whalechan Daily v0.0.3 (Pre-release)
+## Spout v0.0.4 (Pre-release)
 
-This release makes the episode actually **postable on TikTok as a photo carousel** — panels are now real 9:16 images you can save or share, with a full-screen preview and a generation progress bar.
+Whalechan Daily is now **Spout**, with a new name, icon and a story engine that stops repeating itself.
 
-### New in 0.0.3
-- **Save panels to Photos** — every panel is rendered as a 1080×1920 image and written to `Pictures/WhalechanDaily` in the Gallery (MediaStore, no permission needed on Android 10+).
-- **Share panels as images** — the share sheet now receives the 5 panels as images (`ACTION_SEND_MULTIPLE`, in order) plus the caption, so TikTok/other apps get pictures, not just text.
-- **Copy caption** stays its own button, so the flow is: Save/Share panels → Create › Photos in TikTok → paste caption.
-- **Full-screen carousel** — tap a panel (or "Full screen") for an immersive, swipeable 9:16 viewer with Save / Share / Copy caption / Mark posted; tap to show/hide controls, system bars hidden.
-- **WYSIWYG panels** — the carousel shows the exact bitmap that gets saved/shared (same layout, fonts, text wrapping).
-- **Generation progress** — generating now shows the current stage ("Reading sources…", "Writing the Whale-chan bit…", …), a percentage, elapsed seconds and an estimated time left.
-- **Faster, more reliable generation** — all RSS sources are fetched in parallel, so one dead feed can't stall the run; timeouts reduced to 6s.
-- **More panel variety** — 5 unique images per episode (hero rotates too), matched to the story type.
+### New name, new look
 
-### Still included
-- **Today:** hook, swipeable panels, beats, punchline, source link, caption/hashtags.
-- **Archive:** past episodes with posted/saved status.
-- **Settings:** delivery time, source toggles, language (EN/中文), script-only mode, accent.
-- **Daily auto job:** morning episode + notification.
-- **Build:** signed release APK, R8 minified + resources shrunk.
-- **CI:** one workflow run per tag (tags/manual/PR only).
+- Renamed to **Spout** everywhere: app name, repo, launcher icon, notification icon, notification text and gallery folder (`Pictures/Spout`).
+- New adaptive icon: whale with a water spout, plus a monochrome layer for themed icons.
+- Your installed app updates in place — the package stays `com.shadow.whalechan`.
+
+### No more repeating scripts
+
+- Every hook, beat and punchline now has a stable id; the last 40 used ids are skipped when a role has fresh options left.
+- Each mood (bug / AI / deploy / slow / meta / generic) has 8 hooks, 6 reactions, 8 third beats and 8 punchlines (6 / 4 / 5 / 6 in 中文), instead of the old handful.
+- Story matching is whole-word, so "AI" no longer matches "said" and similar titles stop slipping through.
+- Seen stories are dated and free up after 30 days instead of being blocked forever.
+
+### Generated poster art
+
+- Panels no longer cover-crop square comic art that had someone else's text baked in. Ten seeded 1080×1920 posters are drawn in the app: gradient water backdrop, bubbles, a hand-built Spout sticker and a clean lower zone for the caption text.
+- Five panels step through one half of the ten variants, so no episode repeats a poster and two episodes in a row never share one.
+- Episodes saved by older versions still open: their square art is blurred to fill the frame and fitted whole on top.
+- Preview and export use the same renderer, so what you see is exactly the JPEG that gets saved or shared.
+
+### Smaller things
+
+- Panel 1 now shows where the episode came from: **Source: Feed** or **Source: Joke bank**.
+- New unit test simulates 90 days of episodes and fails the build if scripts or posters start repeating. CI runs it before every release.
 
 ### Install
-1. Download `Whalechan-Daily-v0.0.3.apk` below (signed).
-2. Update over the existing app (same package, higher version code).
-3. On **Today**, tap **Generate new episode**, watch the progress bar.
-4. Tap a panel → **Full screen** carousel → **Save panels** or **Share panels**.
-5. In TikTok: **Create › Photos**, pick the 5 images in order, paste the caption from **Copy caption**, post.
-6. Tap **Mark posted** in the app (a local tracker — it never uploads for you).
 
-### Notes
-- Package: `com.shadow.whalechan`
-- Min Android: 8.0 (API 26)
-- Files land in `Pictures/WhalechanDaily` (Gallery/Photos).
-- Art/character credit: Whale-chan community fan art ([deepseek-whalechan](https://github.com/Neko3000/deepseek-whalechan), non-commercial). Not affiliated with DeepSeek or TikTok.
+1. Download `Spout-v0.0.4.apk` below (signed).
+2. Open it and tap Install/Update; it upgrades the existing app.
+3. Open Spout and tap **Generate now** for a fresh episode.
+
+Notes:
+
+- Package: `com.shadow.whalechan` (unchanged so updates install in place)
+- Panels land in `Pictures/Spout` (Gallery/Photos)
+- Nothing is posted automatically; TikTok is still a manual upload, and "Mark posted" is a local tracker
+- Legacy bundled art credit: Whale-chan community fan art ([deepseek-whalechan](https://github.com/Neko3000/deepseek-whalechan), non-commercial). Not affiliated with DeepSeek or TikTok.

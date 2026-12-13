@@ -33,6 +33,9 @@ jobs:
             echo "KEYSTORE_FILE=$RUNNER_TEMP/release-keystore.p12" >> "$GITHUB_ENV"
           fi
 
+      - name: Unit tests
+        run: gradle :app:testDebugUnitTest
+
       - name: Build release APK (R8 minify + shrinkResources)
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -52,21 +55,21 @@ jobs:
         run: |
           mkdir -p dist
           APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
-          cp "$APK" "dist/Whalechan-Daily-v${VERSION}.apk"
+          cp "$APK" "dist/Spout-v${VERSION}.apk"
           ls -lh dist/
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Whalechan-Daily-v${{ env.VERSION }}
-          path: dist/Whalechan-Daily-v${{ env.VERSION }}.apk
+          name: Spout-v${{ env.VERSION }}
+          path: dist/Spout-v${{ env.VERSION }}.apk
 
       - name: Publish prerelease
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          name: Whalechan Daily v${{ env.VERSION }} (Pre-release)
+          name: Spout v${{ env.VERSION }} (Pre-release)
           prerelease: true
           generate_release_notes: false
           body_path: RELEASE_NOTES.md
-          files: dist/Whalechan-Daily-v${{ env.VERSION }}.apk
+          files: dist/Spout-v${{ env.VERSION }}.apk
