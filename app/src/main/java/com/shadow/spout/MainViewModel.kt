@@ -107,7 +107,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 repo.rememberSeedTitle(seed.title)
                 repo.rememberScriptIds(episode.scriptIds)
                 repo.rememberArtKeys(episode.artKeys)
-                repo.pruneOld(Repo.MAX_EPISODES)
             }
             setStage(0.95f, "Almost ready…")
             _episodes.value = withContext(Dispatchers.IO) { repo.loadEpisodes().sortedByDescending { it.createdAt } }
@@ -145,7 +144,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun updateSettings(mut: (AppSettings) -> AppSettings) {
         viewModelScope.launch {
             val next = mut(settings.value)
-            repo.saveSettings(next)
+            repo.updateSettings { next }
             ensureDailySchedule(getApplication(), next.deliveryHour, next.deliveryMinute)
         }
     }

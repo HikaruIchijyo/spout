@@ -15,7 +15,8 @@ object PanelRenderer {
     const val HEIGHT = 1920
     private const val PAD = 72f
 
-    fun render(context: Context, episode: Episode, panel: Panel): Bitmap {
+    fun render(context: Context, episode: Episode, panels: List<Panel>, index: Int, accent: Int = 0): Bitmap {
+        val panel = panels[index.coerceIn(0, panels.lastIndex)]
         val bmp = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         val r = Random((episode.id + panel.index).hashCode())

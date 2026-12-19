@@ -12,7 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
-import com.shadow.spout.ui.BlockShortsRoot
+import com.shadow.spout.ui.SpoutRoot
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
         )
         askNotificationPermission()
         setContent {
-            BlockShortsRoot(vm)
+            SpoutRoot(vm)
         }
         vm.ensureToday()
     }
