@@ -12,16 +12,19 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.media.Image
 import android.media.MediaCodec
+import android.media.MediaExtractor
 import android.media.MediaMetadataRetriever
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
+import android.os.SystemClock
 import android.util.TypedValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.nio.ByteBuffer
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.sin
@@ -109,11 +112,37 @@ object VideoRenderer {
         var frame = 0
         var lastPts = 0L
         var finalizeError: Throwable? = null
+        val pendingVideo = mutableListOf<PendingBuffer>()
+        val pendingAudio = mutableListOf<PendingBuffer>()
+        var audioAbandoned = false
+        var videoDoneAt = 0L
+
+        fun writePending(c: MediaCodec, pending: MutableList<PendingBuffer>, isAudio: Boolean) {
+            if (!muxerStarted) return
+            while (pending.isNotEmpty()) {
+                val p = pending.removeAt(0)
+                val info = p.info
+                if (info.size > 0) {
+                    c.getOutputBuffer(p.index)?.let { buf ->
+                        buf.position(info.offset)
+                        buf.limit(info.offset + info.size)
+                        muxer.writeSampleData(if (isAudio) audioTrack else videoTrack, buf, info)
+                    }
+                }
+                val reachedEnd = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+                c.releaseOutputBuffer(p.index, false)
+                if (reachedEnd) {
+                    if (isAudio) audioOutDone = true else videoOutDone = true
+                }
+            }
+        }
 
         fun startMuxerIfReady() {
-            if (!muxerStarted && videoTrack >= 0 && (audio == null || audioTrack >= 0)) {
+            if (!muxerStarted && videoTrack >= 0 && (audio == null || audioTrack >= 0 || audioAbandoned)) {
                 muxer.start()
                 muxerStarted = true
+                writePending(codec, pendingVideo, false)
+                if (audio != null) writePending(audio.codec, pendingAudio, true)
             }
         }
 
@@ -136,18 +165,14 @@ object VideoRenderer {
                 else -> if (index >= 0) {
                     val hasCsd = if (isAudio) audioHasCsd else videoHasCsd
                     if (bi.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0 && hasCsd) bi.size = 0
-                    if (bi.size > 0 && muxerStarted) {
-                        c.getOutputBuffer(index)?.let { buf ->
-                            buf.position(bi.offset)
-                            buf.limit(bi.offset + bi.size)
-                            muxer.writeSampleData(if (isAudio) audioTrack else videoTrack, buf, bi)
-                        }
+                    // MediaMuxer needs every track before start(). Hold encoded
+                    // frames until then instead of dropping them: a slow or silent
+                    // narration used to leave an MP4 with zero video samples.
+                    if (!muxerStarted) {
+                        (if (isAudio) pendingAudio else pendingVideo) += PendingBuffer(index, bi.dup())
+                        return
                     }
-                    val reachedEnd = bi.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
-                    c.releaseOutputBuffer(index, false)
-                    if (reachedEnd) {
-                        if (isAudio) audioOutDone = true else videoOutDone = true
-                    }
+                    writePending(c, mutableListOf(PendingBuffer(index, bi.dup())), isAudio)
                 }
             }
         }
@@ -229,7 +254,21 @@ object VideoRenderer {
                 }
 
                 drain(codec, videoInfo, false)
-                if (audio != null) drain(audio.codec, audioInfo, true)
+                if (audio != null && !audioAbandoned) drain(audio.codec, audioInfo, true)
+
+                if (videoInDone && videoDoneAt == 0L) videoDoneAt = SystemClock.elapsedRealtime()
+                if (audio != null && !audioAbandoned && audioTrack < 0 && videoDoneAt > 0L &&
+                    SystemClock.elapsedRealtime() - videoDoneAt > 2_000L
+                ) {
+                    // A silent/short narration may never emit an AAC output
+                    // format. Don't let that stall the muxer forever.
+                    audioAbandoned = true
+                    audioInDone = true
+                    audioOutDone = true
+                    pendingAudio.forEach { runCatching { audio.codec.releaseOutputBuffer(it.index, false) } }
+                    pendingAudio.clear()
+                    startMuxerIfReady()
+                }
             }
         } finally {
             bitmap.recycle()
@@ -253,6 +292,8 @@ object VideoRenderer {
     }
 
     private data class AudioSetup(val codec: MediaCodec, val sampleRate: Int, val channels: Int)
+
+    private data class PendingBuffer(val index: Int, val info: MediaCodec.BufferInfo)
 
     private fun setupAudio(n: Narrator.WavPcm): AudioSetup? = try {
         val ac = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
@@ -289,13 +330,37 @@ object VideoRenderer {
     fun isPlayable(file: File): Boolean {
         if (!file.exists() || file.length() < 1024L) return false
         val retriever = MediaMetadataRetriever()
-        return try {
+        val duration = try {
             retriever.setDataSource(file.absolutePath)
-            (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L) > 0L
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        } catch (_: Throwable) {
+            0L
+        } finally {
+            runCatching { retriever.release() }
+        }
+        if (duration > 0L) return true
+        // Some devices report 0 for freshly muxed MP4s even when the video
+        // samples are intact. Confirm with the extractor before failing.
+        val extractor = MediaExtractor()
+        return try {
+            extractor.setDataSource(file.absolutePath)
+            val scratch = ByteBuffer.allocateDirect(64 * 1024)
+            var hasVideo = false
+            for (i in 0 until extractor.trackCount) {
+                val mime = extractor.getTrackFormat(i).getString(MediaFormat.KEY_MIME) ?: ""
+                if (!mime.startsWith("video/")) continue
+                extractor.selectTrack(i)
+                extractor.seekTo(0L, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+                if (extractor.sampleTime >= 0L && extractor.readSampleData(scratch, 0) > 0) {
+                    hasVideo = true
+                    break
+                }
+            }
+            hasVideo
         } catch (_: Throwable) {
             false
         } finally {
-            runCatching { retriever.release() }
+            runCatching { extractor.release() }
         }
     }
 
