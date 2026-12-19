@@ -47,15 +47,6 @@ fun rememberVideoActions(episode: Episode, onMessage: (String) -> Unit): VideoAc
     val busyState = remember { mutableStateOf(false) }
     val pending = remember { mutableStateOf<VideoOp?>(null) }
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        val next = pending.value
-        pending.value = null
-        if (granted && next != null) start(next)
-        else if (!granted) onMessage("Allow storage access to save the video")
-    }
-
     fun start(op: VideoOp) {
         if (busyState.value) return
         busyState.value = true
@@ -95,6 +86,15 @@ fun rememberVideoActions(episode: Episode, onMessage: (String) -> Unit): VideoAc
                 .onSuccess(onMessage)
                 .onFailure { onMessage("${if (op == VideoOp.SAVE) "Save" else "Share"} failed: ${it.message ?: "unknown error"}") }
         }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val next = pending.value
+        pending.value = null
+        if (granted && next != null) start(next)
+        else if (!granted) onMessage("Allow storage access to save the video")
     }
 
     fun request(op: VideoOp) {

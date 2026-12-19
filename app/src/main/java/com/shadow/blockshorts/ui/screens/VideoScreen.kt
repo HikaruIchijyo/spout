@@ -83,7 +83,7 @@ fun VideoScreen(
     }
     LaunchedEffect(file) {
         while (file != null) {
-            position = player.value?.currentPosition ?: 0L
+            position = (player.value?.currentPosition ?: 0).toLong()
             delay(250)
         }
     }

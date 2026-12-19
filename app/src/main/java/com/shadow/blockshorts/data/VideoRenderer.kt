@@ -2,7 +2,6 @@ package com.shadow.blockshorts.data
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.ImageFormat
 import android.os.Build
 import android.graphics.Canvas
 import android.graphics.Color
@@ -107,9 +106,8 @@ object VideoRenderer {
                             // Some encoders expose the input as an Image; others don't.
                             // Try Image first, fall back to a raw NV21 ByteBuffer.
                             val image = runCatching { codec.getInputImage(inIndex) }.getOrNull()
-                            val usable = image != null &&
-                                image.format == ImageFormat.YUV420_888 &&
-                                image.planes.size >= 3
+                            // getInputImage() on a YUV420Flexible encoder yields YUV420_888.
+                            val usable = image != null && image.planes.size >= 3
                             var wroteViaImage = false
                             if (image != null && usable) {
                                 try {
@@ -171,7 +169,7 @@ object VideoRenderer {
 
         if (!out.exists() || out.length() < 1024L) throw IOException("The encoder produced no video")
         onProgress(1f)
-        out
+        return out
     }
 
     private fun drawFrame(
