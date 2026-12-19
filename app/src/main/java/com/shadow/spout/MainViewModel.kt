@@ -69,10 +69,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun generateNow() {
+    fun generateNow() { generateNow(null) }
+
+    fun generateNow(idea: String?) {
         if (_gen.value.busy) return
         viewModelScope.launch {
-            generateFor(StoryEngine.today(), replace = true, announce = true)
+            generateFor(StoryEngine.today(), replace = true, announce = true, idea = idea?.trim()?.takeIf { it.isNotEmpty() })
         }
     }
 
@@ -80,98 +82,75 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _gen.value = _gen.value.copy(busy = true, progress = progress, stage = stage)
     }
 
-    private suspend fun generateFor(date: String, replace: Boolean, announce: Boolean) {
+    private suspend fun generateFor(date: String, replace: Boolean, announce: Boolean, idea: String? = null) {
         if (_gen.value.busy) return
-        _gen.value = GenState(busy = true, stage = "Reading sources…", progress = 0.04f, startedAt = System.currentTimeMillis())
+        _gen.value = GenState(busy = true, stage = "Picking a story…", progress = 0.08f, startedAt = System.currentTimeMillis())
         try {
             val s = repo.readSettings()
             val seen = repo.getSeenTitles().toMutableSet()
             if (replace) {
                 withContext(Dispatchers.IO) { repo.getByDate(date) }?.let { seen += it.sourceTitle }
             }
+            val seed = if (idea != null) com.shadow.spout.data.StorySeed(title = idea, source = "Your idea", kind = "idea")
+            else StoryEngine.findStory(s, seen) { progress, stage -> setStage(progress, stage) }
 
-            val seed = StoryEngine.findStory(s, seen) { progress, stage -> setStage(progress, stage) }
-            val usedFallback = seed.isFallback
-
-            setStage(0.56f, "Writing the Spout bit…")
+            setStage(0.45f, "Writing the script…")
             val recentScripts = withContext(Dispatchers.IO) { repo.getScriptHistory() }
             val usedArt = withContext(Dispatchers.IO) { repo.getArtHistory() }
             val episode = withContext(Dispatchers.Default) {
-                StoryEngine.makeEpisode(
-                    seed = seed,
-                    settings = s,
-                    date = date,
-                    forceFresh = replace,
-                    recentScriptIds = recentScripts,
-                    usedArtKeys = usedArt,
-                )
+                StoryEngine.makeEpisode(seed = seed, settings = s, date = date, forceFresh = replace, recentScriptIds = recentScripts, usedArtKeys = usedArt)
             }
 
-            setStage(0.78f, "Assembling the panels…")
-            val saved = withContext(Dispatchers.IO) {
-                if (replace) {
-                    repo.replaceForDate(date, episode)
-                } else {
-                    repo.getByDate(date) ?: repo.replaceForDate(date, episode)
-                }
-            }
+            setStage(0.78f, "Building frames…")
             withContext(Dispatchers.IO) {
+                if (replace) repo.replaceForDate(date, episode) else (repo.getByDate(date) ?: repo.replaceForDate(date, episode))
                 repo.rememberSeedTitle(seed.title)
                 repo.rememberScriptIds(episode.scriptIds)
                 repo.rememberArtKeys(episode.artKeys)
+                repo.pruneOld(Repo.MAX_EPISODES)
             }
-
-            setStage(0.92f, "Saving the episode…")
-            _episodes.value = withContext(Dispatchers.IO) {
-                repo.loadEpisodes().sortedByDescending { it.createdAt }
-            }
-            _gen.value = _gen.value.copy(busy = false, progress = 1f, stage = "Ready")
-
+            setStage(0.95f, "Almost ready…")
+            _episodes.value = withContext(Dispatchers.IO) { repo.loadEpisodes().sortedByDescending { it.createdAt } }
             if (announce) {
-                val time = android.text.format.DateFormat.format("HH:mm", saved.createdAt).toString()
-                val source = when {
-                    usedFallback -> "Spout's joke bank (sources unavailable)"
-                    seed.source.isNotBlank() -> seed.source
-                    else -> "Spout"
-                }
-                _messages.emit("New episode at $time · $source")
+                _messages.tryEmit(if (idea != null) "Episode made from your idea" else "Today's episode is ready")
+                setStage(1f, "Done · ready to post")
+            } else {
+                _gen.value = GenState()
             }
         } catch (t: Throwable) {
-            _gen.value = GenState()
-            if (announce) _messages.emit("Couldn't generate an episode. Check your connection and try again.")
+            _messages.tryEmit("Couldn't generate: ${t.message ?: "unknown error"}")
         } finally {
+            if (announce) kotlinx.coroutines.delay(900)
             _gen.value = GenState()
         }
     }
 
     fun toggleFavorite(id: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            val updated = repo.toggleFavorite(id)
+            val ep = _episodes.value.find { it.id == id } ?: return@launch
+            repo.upsert(ep.copy(favorite = !ep.favorite))
             _episodes.value = repo.loadEpisodes().sortedByDescending { it.createdAt }
-            if (updated != null) _messages.emit(if (updated.favorite) "Saved to favorites" else "Removed from favorites")
         }
     }
 
     fun markPosted(id: String, posted: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
-            val updated = repo.markPosted(id, posted)
+            val ep = _episodes.value.find { it.id == id } ?: return@launch
+            repo.upsert(ep.copy(posted = posted))
             _episodes.value = repo.loadEpisodes().sortedByDescending { it.createdAt }
-            if (updated != null) _messages.emit(if (updated.posted) "Marked as posted on TikTok" else "Marked as not posted")
+            _messages.tryEmit(if (posted) "Marked as posted" else "Marked as not posted")
         }
     }
 
-    fun updateSettings(transform: (AppSettings) -> AppSettings) {
-        viewModelScope.launch(Dispatchers.IO) {
-            repo.updateSettings(transform)
-            val s = repo.readSettings()
-            ensureDailySchedule(getApplication(), s.deliveryHour, s.deliveryMinute)
+    fun updateSettings(mut: (AppSettings) -> AppSettings) {
+        viewModelScope.launch {
+            val next = mut(settings.value)
+            repo.saveSettings(next)
+            ensureDailySchedule(getApplication(), next.deliveryHour, next.deliveryMinute)
         }
     }
 
-    fun notify(message: String) {
-        viewModelScope.launch { _messages.emit(message) }
-    }
-
-    fun notifyCopied() = notify("Caption copied")
-    fun notifyShared() = notify("Share sheet opened")
+    fun notifyCopied() { _messages.tryEmit("Caption copied") }
+    fun notifyShared() { _messages.tryEmit("Shared") }
+    fun notify(msg: String) { _messages.tryEmit(msg) }
 }

@@ -206,7 +206,7 @@ fun CarouselScreen(
                         )
                     }
                     Text(
-                        "Save panels puts these images in Photos (Pictures/Spout); Share panels sends them to the share sheet in order. In TikTok: Create › Photos, paste the caption.",
+                        "Save panels puts these images in Photos (Pictures/BlockShorts); Share panels sends them to the share sheet in order. In TikTok: Create › Photos, paste the caption.",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color(0xB3F5F1E8)
                     )

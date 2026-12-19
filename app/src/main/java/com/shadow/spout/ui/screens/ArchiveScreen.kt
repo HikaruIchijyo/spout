@@ -39,7 +39,7 @@ fun ArchiveScreen(
     TopLevelScreen(
         title = "Archive",
         subtitle = "${episodes.size} episode${if (episodes.size == 1) "" else "s"} saved",
-        eyebrow = "Spout"
+        eyebrow = "BlockShorts"
     ) {
         if (episodes.isEmpty()) {
             item {

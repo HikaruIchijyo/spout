@@ -1,221 +1,152 @@
 package com.shadow.spout.data
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.Typeface
-import android.text.Layout
-import android.text.StaticLayout
-import android.text.TextPaint
-import android.text.TextUtils
-import androidx.core.content.res.ResourcesCompat
-import com.shadow.spout.R
+import android.graphics.*
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.random.Random
 
 /**
- * Draws the exact 9:16 (1080x1920) TikTok card that gets saved/shared,
- * so the in-app full screen carousel is a true preview of the exported image.
+ * Renders a 9:16 panel as a simple blocky scene (original, no Roblox assets).
+ * Same renderer used for preview and export.
  */
 object PanelRenderer {
     const val WIDTH = 1080
     const val HEIGHT = 1920
+    private const val PAD = 72f
 
-    private const val PAD = 84
-    private const val BOTTOM = 196f
-    private const val BRAND = "SPOUT"
-    private const val FOOTER = "@spout · daily dev humor"
-
-    private val ink = Color.argb(255, 245, 241, 232)
-    private val inkMuted = Color.argb(140, 245, 241, 232)
-    private val bg = Color.argb(255, 11, 12, 15)
-
-    fun render(context: Context, episode: Episode, panels: List<Panel>, index: Int, accent: Int): Bitmap {
-        val panel = panels.getOrElse(index) { panels.first() }
+    fun render(context: Context, episode: Episode, panel: Panel): Bitmap {
         val bmp = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        canvas.drawColor(bg)
+        val r = Random((episode.id + panel.index).hashCode())
 
-        drawArt(canvas, context, panel.artKey)
-        drawScrim(canvas, accent)
+        val skyTop = Color.rgb(90, 170, 255)
+        val skyBottom = Color.rgb(185, 230, 255)
+        canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), Paint().apply {
+            shader = LinearGradient(0f, 0f, 0f, HEIGHT.toFloat(), skyTop, skyBottom, Shader.TileMode.CLAMP)
+        })
 
-        val display = runCatching { ResourcesCompat.getFont(context, R.font.bricolage_bold) }.getOrNull() ?: Typeface.DEFAULT_BOLD
-        val ui = runCatching { ResourcesCompat.getFont(context, R.font.figtree_semibold) }.getOrNull() ?: Typeface.DEFAULT_BOLD
+        // ground
+        val groundY = HEIGHT * 0.62f
+        canvas.drawRect(0f, groundY, WIDTH.toFloat(), HEIGHT.toFloat(), Paint().apply { color = Color.rgb(86, 170, 90) })
+        canvas.drawRect(0f, groundY, WIDTH.toFloat(), groundY + 40f, Paint().apply { color = Color.rgb(110, 200, 110) })
+        // block grid
+        val grid = Paint().apply { color = Color.argb(35, 0, 0, 0); strokeWidth = 2f; style = Paint.Style.STROKE }
+        var x = 0f
+        while (x < WIDTH) { canvas.drawLine(x, groundY, x, HEIGHT.toFloat(), grid); x += 90f }
+        var y = groundY
+        while (y < HEIGHT) { canvas.drawLine(0f, y, WIDTH.toFloat(), y, grid); y += 90f }
 
-        // top brand
-        val brandPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = ui
-            textSize = 30f
-            color = inkMuted
-            letterSpacing = 0.18f
-        }
-        canvas.drawText(BRAND, PAD.toFloat(), 128f, brandPaint)
-
-        // counter chip (top right)
-        val counter = "${index + 1} / ${panels.size}"
-        val counterPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = ui
-            textSize = 32f
-            color = ink
-        }
-        val chipTextWidth = counterPaint.measureText(counter)
-        val chip = RectF(WIDTH - PAD - chipTextWidth - 48f, 88f, WIDTH - PAD.toFloat(), 150f)
-        canvas.drawRoundRect(chip, 31f, 31f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(150, 11, 12, 15) })
-        canvas.drawText(counter, chip.left + 24f, 128f, counterPaint)
-
-        // main text, bottom aligned
-        val size = if (panel.kind == PanelKind.BEAT) 62f else 78f
-        val mainPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = display
-            textSize = size
-            color = ink
-        }
-        val textWidth = WIDTH - PAD * 2
-        val layout = StaticLayout.Builder
-            .obtain(panel.text, 0, panel.text.length, mainPaint, textWidth)
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setLineSpacing(0f, 1.12f)
-            .setIncludePad(false)
-            .setMaxLines(if (panel.kind == PanelKind.BEAT) 7 else 6)
-            .setEllipsize(TextUtils.TruncateAt.END)
-            .build()
-
-        val labelPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = ui
-            textSize = 34f
-            color = accent
-            letterSpacing = 0.2f
-        }
-        val layoutTop = HEIGHT - BOTTOM - layout.height
-        val labelY = layoutTop - 42f
-
-        if (panel.kind == PanelKind.PUNCHLINE) {
-            val bar = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
-            canvas.drawRoundRect(RectF(PAD.toFloat(), labelY - 76f, PAD + 96f, labelY - 66f), 5f, 5f, bar)
+        // distant blocks/buildings
+        val bPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val colors = listOf(Color.rgb(120,130,210), Color.rgb(230,180,120), Color.rgb(150,210,200), Color.rgb(210,140,160))
+        for (i in 0..5) {
+            val bw = 120f + r.nextInt(120)
+            val bh = 120f + r.nextInt(260)
+            val bx = 40f + i * 170f + r.nextInt(40)
+            val by = groundY - bh
+            bPaint.color = colors[i % colors.size]
+            canvas.drawRoundRect(RectF(bx, by, bx + bw, groundY), 12f, 12f, bPaint)
+            bPaint.color = Color.argb(40,255,255,255)
+            for (wy in 0..((bh/70).toInt())) for (wx in 0..((bw/70).toInt()))
+                canvas.drawRect(bx+18+wx*60, by+18+wy*60, bx+48+wx*60, by+48+wy*60, bPaint)
         }
 
-        canvas.drawText(panel.label, PAD.toFloat(), labelY, labelPaint)
-        canvas.save()
-        canvas.translate(PAD.toFloat(), layoutTop)
-        layout.draw(canvas)
-        canvas.restore()
+        // main blocky character
+        drawCharacter(canvas, WIDTH * 0.5f, groundY, 1.0f, Color.rgb(255, 210, 70), Color.rgb(60, 120, 220), panel.index)
+        // side character
+        drawCharacter(canvas, WIDTH * 0.22f, groundY, 0.78f, Color.rgb(120, 220, 255), Color.rgb(80, 180, 120), panel.index + 7)
+        drawCharacter(canvas, WIDTH * 0.78f, groundY, 0.74f, Color.rgb(255, 160, 160), Color.rgb(150, 90, 200), panel.index + 13)
 
-        // footer
-        val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(46, 245, 241, 232) }
-        canvas.drawRect(PAD.toFloat(), HEIGHT - 148f, WIDTH - PAD.toFloat(), HEIGHT - 146f, linePaint)
-        val footPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = ui
-            textSize = 26f
-            color = inkMuted
+        // action prop per panel
+        val prop = Paint(Paint.ANTI_ALIAS_FLAG)
+        when (panel.index % 5) {
+            0 -> { prop.color = Color.rgb(255,230,80); canvas.drawRoundRect(RectF(WIDTH-260f, groundY-260f, WIDTH-120f, groundY-120f), 16f,16f, prop)
+                   prop.color = Color.BLACK; prop.textSize = 72f; canvas.drawText("!", WIDTH-210f, groundY-170f, prop) }
+            1 -> { prop.color = Color.rgb(255,120,120); canvas.drawCircle(WIDTH*0.5f, groundY-420f, 46f, prop) }
+            2 -> { prop.color = Color.rgb(255,255,255); canvas.drawRoundRect(RectF(120f, groundY-360f, 320f, groundY-220f), 20f,20f, prop) }
+            3 -> { prop.color = Color.rgb(180,120,255); canvas.drawRoundRect(RectF(WIDTH-340f, groundY-340f, WIDTH-140f, groundY-140f), 20f,20f, prop) }
+            else -> { prop.color = Color.rgb(255,215,0); for(i in 0..4) canvas.drawCircle(200f+i*160f, 260f+i*40f, 18f, prop) }
         }
-        canvas.drawText(FOOTER, PAD.toFloat(), HEIGHT - 100f, footPaint)
-        val right = episode.date
-        val rightWidth = footPaint.measureText(right)
-        canvas.drawText(right, WIDTH - PAD - rightWidth, HEIGHT - 100f, footPaint)
 
+        drawScrim(canvas)
+        drawTextBlock(canvas, episode, panel)
         return bmp
     }
 
-    private fun drawArt(canvas: Canvas, context: Context, key: String) {
-        // Episodes generated by 0.0.4 stored "poster:N" keys; map those to the real
-        // Whale-chan art so old episodes stop showing the plain sticker whale.
-        val file = if (key.startsWith("poster:")) {
-            val n = key.substringAfter("poster:").toIntOrNull() ?: 0
-            StoryEngine.ART_FILES[n.mod(StoryEngine.ART_FILES.size)]
-        } else {
-            key
-        }
-        drawLegacyArt(canvas, context, file)
+    private fun drawCharacter(canvas: Canvas, cx: Float, groundY: Float, scale: Float, shirt: Int, pants: Int, mood: Int) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        fun R(l:Float,t:Float,r:Float,b:Float)=RectF(cx+l*scale, groundY+t*scale, cx+r*scale, groundY+b*scale)
+        // legs
+        p.color = pants
+        canvas.drawRoundRect(R(-55f,-170f,-10f,-10f), 10f,10f,p)
+        canvas.drawRoundRect(R(10f,-170f,55f,-10f), 10f,10f,p)
+        // body
+        p.color = shirt
+        canvas.drawRoundRect(R(-70f,-340f,70f,-160f), 14f,14f,p)
+        // arms
+        p.color = shirt
+        canvas.drawRoundRect(R(-120f,-330f,-70f,-190f), 12f,12f,p)
+        canvas.drawRoundRect(R(70f,-330f,120f,-190f), 12f,12f,p)
+        // head
+        p.color = Color.rgb(255, 224, 189)
+        canvas.drawRoundRect(R(-75f,-470f,75f,-330f), 16f,16f,p)
+        // face
+        p.color = Color.BLACK
+        val eyeY = groundY - 410f*scale
+        canvas.drawRect(cx-38f*scale, eyeY-10f*scale, cx-18f*scale, eyeY+10f*scale, p)
+        canvas.drawRect(cx+18f*scale, eyeY-10f*scale, cx+38f*scale, eyeY+10f*scale, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = 6f*scale; p.strokeCap = Paint.Cap.ROUND
+        val mouthY = groundY - 365f*scale
+        if (mood % 2 == 0) canvas.drawArc(RectF(cx-25f*scale, mouthY-18f*scale, cx+25f*scale, mouthY+18f*scale), 0f, 180f, false, p)
+        else canvas.drawArc(RectF(cx-25f*scale, mouthY-10f*scale, cx+25f*scale, mouthY+26f*scale), 180f, 180f, false, p)
+        p.style = Paint.Style.FILL
+        // hair/hat block
+        p.color = Color.rgb(90, 60, 40)
+        canvas.drawRoundRect(R(-78f,-500f,78f,-450f), 10f,10f,p)
     }
 
-    /**
-     * Full-bleed Whale-chan art. The images are square or wide, so cover-cropping
-     * them would cut the character off: instead a heavily downsampled copy fills
-     * the frame as a soft backdrop, then the whole picture is fitted on top.
-     */
-    private fun drawLegacyArt(canvas: Canvas, context: Context, key: String) {
-        val bmp = decode(context, key) ?: return
-        try {
-            val tinyW = max(1, bmp.width / 28)
-            val tinyH = max(1, bmp.height / 28)
-            val tiny = Bitmap.createScaledBitmap(bmp, tinyW, tinyH, true)
-            try {
-                val scale = max(WIDTH.toFloat() / tiny.width, HEIGHT.toFloat() / tiny.height)
-                val dw = tiny.width * scale
-                val dh = tiny.height * scale
-                val dx = (WIDTH - dw) / 2f
-                val dy = (HEIGHT - dh) / 2f
-                canvas.drawBitmap(
-                    tiny, null, RectF(dx, dy, dx + dw, dy + dh),
-                    Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-                )
-            } finally {
-                tiny.recycle()
-            }
-            canvas.drawColor(Color.argb(118, 8, 10, 14))
-
-            val fit = min(WIDTH.toFloat() / bmp.width, HEIGHT * 0.66f / bmp.height)
-            val fw = bmp.width * fit
-            val fh = bmp.height * fit
-            val fx = (WIDTH - fw) / 2f
-            val fy = 130f + (HEIGHT * 0.66f - fh) / 2f
-            canvas.drawBitmap(
-                bmp, null, RectF(fx, fy, fx + fw, fy + fh),
-                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-            )
-        } finally {
-            bmp.recycle()
-        }
-    }
-
-    private fun decode(context: Context, key: String): Bitmap? = runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.assets.open("art/$key").use { BitmapFactory.decodeStream(it, null, bounds) }
-        var sample = 1
-        while (bounds.outHeight / sample > 2400) sample *= 2
-        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-        context.assets.open("art/$key").use { BitmapFactory.decodeStream(it, null, opts) }
-    }.getOrNull()
-
-    private fun drawScrim(canvas: Canvas, accent: Int) {
+    private fun drawScrim(canvas: Canvas) {
         val bottom = Paint().apply {
             shader = LinearGradient(
-                0f, HEIGHT * 0.20f, 0f, HEIGHT.toFloat(),
-                intArrayOf(
-                    Color.argb(0, 11, 12, 15),
-                    Color.argb(140, 11, 12, 15),
-                    Color.argb(224, 11, 12, 15),
-                    Color.argb(255, 11, 12, 15)
-                ),
-                floatArrayOf(0f, 0.45f, 0.76f, 1f),
-                Shader.TileMode.CLAMP
+                0f, HEIGHT * 0.45f, 0f, HEIGHT.toFloat(),
+                intArrayOf(Color.TRANSPARENT, Color.argb(120,0,0,0), Color.argb(220,0,0,0)),
+                floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP
             )
         }
         canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(), bottom)
-
         val top = Paint().apply {
-            shader = LinearGradient(
-                0f, 0f, 0f, HEIGHT * 0.22f,
-                Color.argb(160, 11, 12, 15), Color.argb(0, 11, 12, 15),
-                Shader.TileMode.CLAMP
-            )
+            shader = LinearGradient(0f,0f,0f,260f, Color.argb(140,0,0,0), Color.TRANSPARENT, Shader.TileMode.CLAMP)
         }
-        canvas.drawRect(0f, 0f, WIDTH.toFloat(), HEIGHT * 0.22f, top)
+        canvas.drawRect(0f,0f,WIDTH.toFloat(),260f, top)
+    }
 
-        val glow = Paint().apply {
-            shader = LinearGradient(
-                0f, HEIGHT * 0.62f, 0f, HEIGHT.toFloat(),
-                Color.argb(0, Color.red(accent), Color.green(accent), Color.blue(accent)),
-                Color.argb(38, Color.red(accent), Color.green(accent), Color.blue(accent)),
-                Shader.TileMode.CLAMP
-            )
+    private fun drawTextBlock(canvas: Canvas, episode: Episode, panel: Panel) {
+        val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(120,220,255); textSize = 40f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); letterSpacing = 0.12f }
+        val label = panel.label.uppercase()
+        canvas.drawText(label, PAD, HEIGHT - 430f, labelPaint)
+
+        val body = panel.text
+        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 64f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }
+        val lines = wrapText(body, bodyPaint, WIDTH - PAD * 2)
+        var y = HEIGHT - 340f
+        for (line in lines.take(4)) { canvas.drawText(line, PAD, y, bodyPaint); y += 78f }
+
+        val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(220,230,230,230); textSize = 36f }
+        canvas.drawText("BlockShorts • ${episode.date}", PAD, HEIGHT - 90f, small)
+        val right = "${panel.index + 1}/5"
+        canvas.drawText(right, WIDTH - PAD - small.measureText(right), HEIGHT - 90f, small)
+    }
+
+    private fun wrapText(text: String, paint: Paint, maxWidth: Float): List<String> {
+        val words = text.split(" ")
+        val lines = mutableListOf<String>()
+        var cur = ""
+        for (w in words) {
+            val test = if (cur.isEmpty()) w else "$cur $w"
+            if (paint.measureText(test) <= maxWidth) cur = test else { if (cur.isNotEmpty()) lines.add(cur); cur = w }
         }
-        canvas.drawRect(0f, HEIGHT * 0.62f, WIDTH.toFloat(), HEIGHT.toFloat(), glow)
+        if (cur.isNotEmpty()) lines.add(cur)
+        return lines.ifEmpty { listOf(text) }
     }
 }

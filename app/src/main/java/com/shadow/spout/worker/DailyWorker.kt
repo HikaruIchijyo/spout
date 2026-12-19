@@ -80,7 +80,7 @@ private fun showNotification(context: Context, hook: String) {
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         nm.createNotificationChannel(NotificationChannel(CHANNEL_ID, "Daily episode", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "Spout's daily episode"
+            description = "BlockShorts's daily episode"
         })
     }
     val intent = Intent(context, MainActivity::class.java).apply {
@@ -92,7 +92,7 @@ private fun showNotification(context: Context, hook: String) {
     )
     val n = NotificationCompat.Builder(context, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_notification)
-        .setContentTitle("Spout is ready")
+        .setContentTitle("BlockShorts is ready")
         .setContentText(hook)
         .setStyle(NotificationCompat.BigTextStyle().bigText(hook))
         .setContentIntent(pi)

@@ -67,7 +67,7 @@ fun SpoutRoot(vm: MainViewModel) {
                                 episodes = episodes,
                                 gen = gen,
                                 scriptOnly = settings.scriptOnly,
-                                onGenerate = { vm.generateNow() },
+                                onGenerate = { idea -> vm.generateNow(idea) },
                                 onToggleFavorite = { vm.toggleFavorite(it) },
                                 onMarkPosted = { id, posted -> vm.markPosted(id, posted) },
                                 onMessage = { vm.notify(it) },

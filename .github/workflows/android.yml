@@ -2,6 +2,7 @@ name: Android CI
 
 on:
   push:
+    branches: [ dev ]
     tags: [ 'v*' ]
   workflow_dispatch:
   pull_request:
@@ -55,21 +56,21 @@ jobs:
         run: |
           mkdir -p dist
           APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
-          cp "$APK" "dist/Spout-v${VERSION}.apk"
+          cp "$APK" "dist/BlockShorts-v${VERSION}.apk"
           ls -lh dist/
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Spout-v${{ env.VERSION }}
-          path: dist/Spout-v${{ env.VERSION }}.apk
+          name: BlockShorts-v${{ env.VERSION }}
+          path: dist/BlockShorts-v${{ env.VERSION }}.apk
 
       - name: Publish prerelease
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          name: Spout v${{ env.VERSION }} (Pre-release)
+          name: BlockShorts v${{ env.VERSION }} (Pre-release)
           prerelease: true
           generate_release_notes: false
           body_path: RELEASE_NOTES.md
-          files: dist/Spout-v${{ env.VERSION }}.apk
+          files: dist/BlockShorts-v${{ env.VERSION }}.apk

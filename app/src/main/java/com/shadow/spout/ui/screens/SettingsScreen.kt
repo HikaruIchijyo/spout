@@ -33,8 +33,8 @@ fun SettingsScreen(
     val cs = MaterialTheme.colorScheme
     TopLevelScreen(
         title = "Settings",
-        subtitle = "Make the daily episode yours",
-        eyebrow = "Spout"
+        subtitle = "Make daily story shorts yours",
+        eyebrow = "BlockShorts"
     ) {
         item { SectionHeader("Daily delivery") }
         item {
@@ -42,7 +42,7 @@ fun SettingsScreen(
                 Column {
                     Text("Delivery time", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
                     Spacer(Modifier.height(4.dp))
-                    Text("Spout drops a fresh episode around this time (if sources are available).", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+                    Text("Drops a fresh story around this time.", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(7 to 0, 9 to 0, 12 to 0, 18 to 0).forEach { (h, m) ->
@@ -76,16 +76,10 @@ fun SettingsScreen(
             }
         }
 
-        item { SectionHeader("Story sources") }
+        item { SectionHeader("How it works") }
         item {
             HairlineCard(Modifier.fillMaxWidth()) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    SwitchRow("Hacker News front page", settings.sourceHn) { v -> onUpdate { it.copy(sourceHn = v) } }
-                    SwitchRow("Reddit r/ProgrammersHumor", settings.sourceReddit) { v -> onUpdate { it.copy(sourceReddit = v) } }
-                    SwitchRow("AI / LLM news", settings.sourceAiRss) { v -> onUpdate { it.copy(sourceAiRss = v) } }
-                }
-                Spacer(Modifier.height(6.dp))
-                Text("The app picks a real story from enabled sources, then writes a Spout bit. If sources are unavailable, it uses a built-in fallback story.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                Text("Leave the idea blank for a daily auto prompt, or type your own idea on the Today tab. The app writes a short 5-beat story and renders original blocky 9:16 frames you can save or share.", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
             }
         }
 
@@ -94,7 +88,7 @@ fun SettingsScreen(
             HairlineCard(Modifier.fillMaxWidth()) {
                 SwitchRow("Script only (hide panel images)", settings.scriptOnly) { v -> onUpdate { it.copy(scriptOnly = v) } }
                 Spacer(Modifier.height(4.dp))
-                Text("Panels use seeded Spout poster art. Script-only mode hides images and shows the text beats.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                Text("Frames are original blocky scenes. Script-only mode hides images and shows the text beats.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
             }
         }
 
@@ -136,7 +130,7 @@ fun SettingsScreen(
         item {
             HairlineCard(Modifier.fillMaxWidth()) {
                 Column {
-                    Text("Spout", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
+                    Text("BlockShorts", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
                     Spacer(Modifier.height(4.dp))
                     Text("A daily dev-humor story for TikTok. Finds a story, writes a bit, assembles panels.", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
                     Spacer(Modifier.height(8.dp))

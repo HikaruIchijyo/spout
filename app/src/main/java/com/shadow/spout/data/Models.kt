@@ -6,28 +6,29 @@ data class Episode(
     val id: String = UUID.randomUUID().toString(),
     val date: String, // yyyy-MM-dd
     val sourceTitle: String,
-    val sourceUrl: String,
+    val sourceUrl: String = "",
     val hook: String,
     val beats: List<String>,
     val punchline: String,
     val caption: String,
     val hashtags: List<String>,
-    val artKeys: List<String>, // bundled art file names, e.g. "whalechan-comic-....webp"
+    val artKeys: List<String> = emptyList(), // scene keys for blocky frames
     val createdAt: Long = System.currentTimeMillis(),
     val favorite: Boolean = false,
     val posted: Boolean = false,
-    val scriptIds: List<String> = emptyList(), // recently used joke slots, for variety
-    val seedKind: String = "feed", // "feed" = RSS story, "joke" = local joke bank
+    val scriptIds: List<String> = emptyList(),
+    val seedKind: String = "auto", // "auto" = daily prompt, "idea" = user idea, "feed" legacy
 ) {
     val isFallback: Boolean get() = seedKind == "joke"
+    val isIdea: Boolean get() = seedKind == "idea"
 }
 
 data class StorySeed(
     val title: String,
-    val url: String,
-    val source: String,
-    val score: Int,
-    val kind: String = "feed",
+    val url: String = "",
+    val source: String = "BlockShorts",
+    val score: Int = 0,
+    val kind: String = "auto",
 ) {
     val isFallback: Boolean get() = kind == "joke"
 }

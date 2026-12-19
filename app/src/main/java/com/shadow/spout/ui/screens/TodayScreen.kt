@@ -22,6 +22,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,12 +69,13 @@ fun TodayScreen(
     episodes: List<Episode>,
     gen: GenState,
     scriptOnly: Boolean,
-    onGenerate: () -> Unit,
+    onGenerate: (String?) -> Unit,
     onToggleFavorite: (String) -> Unit,
     onMarkPosted: (String, Boolean) -> Unit,
     onMessage: (String) -> Unit,
     onFullscreenChange: (Boolean) -> Unit = {},
 ) {
+    var idea by remember { mutableStateOf("") }
     val today = StoryEngine.today()
     val episode = episodes.firstOrNull { it.date == today } ?: episodes.firstOrNull()
     val context = LocalContext.current
@@ -86,26 +88,33 @@ fun TodayScreen(
     Box(Modifier.fillMaxSize()) {
         TopLevelScreen(
             title = "Today's episode",
-            subtitle = if (episode != null) "Ready to post · ${episode.date}" else "Your daily Spout episode",
-            eyebrow = "Spout"
+            subtitle = if (episode != null) "Ready to post · ${episode.date}" else "Your daily blocky story",
+            eyebrow = "BlockShorts"
         ) {
-            if (episode == null) {
-                item {
-                    if (gen.busy) {
-                        GenerationStatus(gen)
-                    } else {
-                        HairlineCard(Modifier.fillMaxWidth()) {
-                            EmptyState(
-                                title = "No episode yet",
-                                body = "Tap Generate to make today's carousel: 5 ready-to-post 9:16 panels + caption. Then save/share the panels to TikTok.",
-                                actionLabel = "Generate today's episode",
-                                onAction = onGenerate
-                            )
+            item {
+                HairlineCard(Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Make a short", style = MaterialTheme.typography.titleMedium)
+                        Text("Type your own story idea, or leave it empty for today's auto prompt.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        OutlinedTextField(
+                            value = idea,
+                            onValueChange = { idea = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Your idea (optional)") },
+                            minLines = 2
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            PillButton(text = if (idea.isBlank()) "Generate today's story" else "Make from my idea", onClick = { onGenerate(idea.ifBlank { null }) }, enabled = !gen.busy)
                         }
                     }
                 }
+            }
+            if (episode == null) {
+                item {
+                    if (gen.busy) GenerationStatus(gen) else HairlineCard(Modifier.fillMaxWidth()) { EmptyState(title = "No episode yet", body = "Generate a blocky story short: 5 frames + caption, ready to save.", actionLabel = "Generate", onAction = { onGenerate(null) }) }
+                }
             } else {
-                item { EpisodeHero(episode = episode, gen = gen, onGenerate = onGenerate) }
+                item { EpisodeHero(episode = episode, gen = gen, onGenerate = { onGenerate(null) }) }
 
                 if (gen.busy) item { GenerationStatus(gen) }
 
@@ -119,16 +128,11 @@ fun TodayScreen(
                         PanelPager(episode = episode) { page -> carouselPage = page }
                     }
                     item {
-                        Text(
-                            "Tap a panel for full screen. Swipe in the carousel, then Save or Share the panels.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
+                        Text("Tap a frame for full screen. Save or share the frames.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
                     }
                 }
 
-                item { SectionHeader("Post to TikTok") }
+                item { SectionHeader("Post") }
                 item {
                     if (actions != null) PostCard(episode, actions, onToggleFavorite, onMarkPosted)
                 }
@@ -155,7 +159,7 @@ fun TodayScreen(
                             Text(episode.punchline, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                             Spacer(Modifier.height(10.dp))
                             Text(
-                                if (episode.isFallback) "Source: Joke bank" else "Source: Feed",
+                                if (episode.isIdea) "Source: Your idea" else "Source: Daily prompt",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -180,7 +184,7 @@ fun TodayScreen(
                             Text(episode.caption, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                             Spacer(Modifier.height(10.dp))
                             Text(
-                                "Copy it from the Post to TikTok card above — paste into TikTok after picking the panels.",
+                                "Copy the caption and post with the saved frames.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -204,10 +208,10 @@ fun TodayScreen(
 }
 
 @Composable
-private fun SourceBadge(fallback: Boolean) {
+private fun SourceBadge(idea: Boolean) {
     val cs = MaterialTheme.colorScheme
     Text(
-        if (fallback) "Joke bank" else "Feed",
+        if (idea) "Your idea" else "Auto prompt",
         style = MaterialTheme.typography.labelSmall,
         color = cs.primary,
         modifier = Modifier
@@ -225,7 +229,7 @@ private fun EpisodeHero(episode: Episode, gen: GenState, onGenerate: () -> Unit)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("HOOK", style = MaterialTheme.typography.labelSmall, color = cs.primary)
-                    SourceBadge(fallback = episode.isFallback)
+                    SourceBadge(idea = episode.isIdea)
                 }
                 Text(
                     "made ${timeOf(episode.createdAt)}",
@@ -239,7 +243,7 @@ private fun EpisodeHero(episode: Episode, gen: GenState, onGenerate: () -> Unit)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 PillButton(
                     text = if (gen.busy) "Generating…" else "Generate new episode",
-                    onClick = onGenerate,
+                    onClick = { onGenerate(null) },
                     enabled = !gen.busy
                 )
             }
@@ -322,7 +326,7 @@ private fun PostCard(
             Text("SAVE → POST → TRACK", style = MaterialTheme.typography.labelSmall, color = cs.primary)
             Spacer(Modifier.height(6.dp))
             Text(
-                "Save panels puts the 5 images in Photos › Pictures/Spout. In TikTok: Create › Photos, select them in order, paste the caption.",
+                "Save panels puts the 5 images in Photos › Pictures/BlockShorts. In TikTok: Create › Photos, select them in order, paste the caption.",
                 style = MaterialTheme.typography.bodySmall,
                 color = cs.onSurfaceVariant
             )
