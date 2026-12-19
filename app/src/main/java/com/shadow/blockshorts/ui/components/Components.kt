@@ -251,7 +251,7 @@ fun EmptyState(
         Box(
             Modifier.size(68.dp).clip(CircleShape).background(cs.primary),
             Alignment.Center
-        ) { Text("W", color = cs.onPrimary, style = MaterialTheme.typography.headlineMedium) }
+        ) { Text("B", color = cs.onPrimary, style = MaterialTheme.typography.headlineMedium) }
         Spacer(Modifier.height(16.dp))
         Text(title, style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
         Spacer(Modifier.height(6.dp))

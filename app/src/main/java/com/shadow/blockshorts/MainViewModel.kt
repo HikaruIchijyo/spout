@@ -7,6 +7,8 @@ import com.shadow.blockshorts.data.AppSettings
 import com.shadow.blockshorts.data.Episode
 import com.shadow.blockshorts.data.Repo
 import com.shadow.blockshorts.data.StoryEngine
+import com.shadow.blockshorts.data.VideoExporter
+import com.shadow.blockshorts.data.VideoRenderer
 import com.shadow.blockshorts.worker.ensureDailySchedule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -101,14 +103,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 StoryEngine.makeEpisode(seed = seed, settings = s, date = date, forceFresh = replace, recentScriptIds = recentScripts, usedArtKeys = usedArt)
             }
 
-            setStage(0.78f, "Building frames…")
             withContext(Dispatchers.IO) {
                 if (replace) repo.replaceForDate(date, episode) else (repo.getByDate(date) ?: repo.replaceForDate(date, episode))
                 repo.rememberSeedTitle(seed.title)
                 repo.rememberScriptIds(episode.scriptIds)
                 repo.rememberArtKeys(episode.artKeys)
             }
-            setStage(0.95f, "Almost ready…")
+
+            setStage(0.66f, "Rendering the video…")
+            withContext(Dispatchers.IO) {
+                val app = getApplication<android.app.Application>()
+                VideoExporter.ensure(app, episode, VideoRenderer.resolveAccent(app)) { p ->
+                    setStage(0.66f + 0.30f * p, "Rendering the video…")
+                }
+            }
+            setStage(0.97f, "Almost ready…")
             _episodes.value = withContext(Dispatchers.IO) { repo.loadEpisodes().sortedByDescending { it.createdAt } }
             if (announce) {
                 _messages.tryEmit(if (idea != null) "Episode made from your idea" else "Today's episode is ready")

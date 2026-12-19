@@ -17,9 +17,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
@@ -28,7 +27,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -36,26 +34,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shadow.blockshorts.GenState
 import com.shadow.blockshorts.data.Episode
-import com.shadow.blockshorts.data.Panel
-import com.shadow.blockshorts.data.PanelRenderer
-import com.shadow.blockshorts.data.Panels
 import com.shadow.blockshorts.data.StoryEngine
-import com.shadow.blockshorts.ui.PanelActions
+import com.shadow.blockshorts.data.VideoExporter
+import com.shadow.blockshorts.ui.VideoActions
 import com.shadow.blockshorts.ui.components.EmptyState
 import com.shadow.blockshorts.ui.components.FilterPill
 import com.shadow.blockshorts.ui.components.HairlineCard
 import com.shadow.blockshorts.ui.components.PillButton
 import com.shadow.blockshorts.ui.components.SectionHeader
 import com.shadow.blockshorts.ui.components.TopLevelScreen
-import com.shadow.blockshorts.ui.rememberPanelActions
+import com.shadow.blockshorts.ui.rememberVideoActions
 import com.shadow.blockshorts.ui.theme.stagger
 import com.shadow.blockshorts.ui.theme.tap
 import kotlinx.coroutines.Dispatchers
@@ -79,11 +77,11 @@ fun TodayScreen(
     val today = StoryEngine.today()
     val episode = episodes.firstOrNull { it.date == today } ?: episodes.firstOrNull()
     val context = LocalContext.current
-    var carouselPage by remember { mutableStateOf<Int?>(null) }
+    var videoOpen by remember { mutableStateOf(false) }
     // Hoisted out of the list so a save/share keeps running if the card scrolls away.
-    val actions = episode?.let { rememberPanelActions(it, onMessage) }
+    val actions = episode?.let { rememberVideoActions(it, onMessage) }
 
-    LaunchedEffect(carouselPage) { onFullscreenChange(carouselPage != null) }
+    LaunchedEffect(videoOpen) { onFullscreenChange(videoOpen) }
 
     Box(Modifier.fillMaxSize()) {
         TopLevelScreen(
@@ -111,7 +109,7 @@ fun TodayScreen(
             }
             if (episode == null) {
                 item {
-                    if (gen.busy) GenerationStatus(gen) else HairlineCard(Modifier.fillMaxWidth()) { EmptyState(title = "No episode yet", body = "Generate a blocky story short: 5 frames + caption, ready to save.", actionLabel = "Generate", onAction = { onGenerate(null) }) }
+                    if (gen.busy) GenerationStatus(gen) else HairlineCard(Modifier.fillMaxWidth()) { EmptyState(title = "No episode yet", body = "Generate an animated blocky MP4 short + caption, ready to save.", actionLabel = "Generate", onAction = { onGenerate(null) }) }
                 }
             } else {
                 item { EpisodeHero(episode = episode, gen = gen, onGenerate = { onGenerate(null) }) }
@@ -120,15 +118,15 @@ fun TodayScreen(
 
                 if (!scriptOnly) {
                     item {
-                        SectionHeader("Carousel", action = {
-                            FilterPill("Full screen", selected = false, onClick = { carouselPage = 0 })
+                        SectionHeader("Animated video", action = {
+                            FilterPill("Full screen", selected = false, onClick = { videoOpen = true })
                         })
                     }
                     item {
-                        PanelPager(episode = episode) { page -> carouselPage = page }
+                        VideoPreviewCard(episode = episode) { videoOpen = true }
                     }
                     item {
-                        Text("Tap a frame for full screen. Save or share the frames.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                        Text("A real 9:16 MP4, 5 animated beats. Tap to play, then save or share it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
                     }
                 }
 
@@ -184,7 +182,7 @@ fun TodayScreen(
                             Text(episode.caption, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                             Spacer(Modifier.height(10.dp))
                             Text(
-                                "Copy the caption and post with the saved frames.",
+                                "Copy the caption and post it with the saved video.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -194,12 +192,10 @@ fun TodayScreen(
             }
         }
 
-        val page = carouselPage
-        if (page != null && episode != null) {
-            CarouselScreen(
+        if (videoOpen && episode != null) {
+            VideoScreen(
                 episode = episode,
-                startPage = page,
-                onClose = { carouselPage = null },
+                onClose = { videoOpen = false },
                 onMessage = onMessage,
                 onMarkPosted = { posted -> onMarkPosted(episode.id, posted) }
             )
@@ -249,7 +245,7 @@ private fun EpisodeHero(episode: Episode, gen: GenState, onGenerate: () -> Unit)
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                if (gen.busy) "Working… progress and time are shown below." else "Makes a fresh episode from today's sources and replaces today's carousel.",
+                if (gen.busy) "Working… progress and time are shown below." else "Makes a fresh video from today's sources and replaces today's episode.",
                 style = MaterialTheme.typography.bodySmall,
                 color = cs.onSurfaceVariant
             )
@@ -316,7 +312,7 @@ private fun GenerationStatus(gen: GenState) {
 @Composable
 private fun PostCard(
     episode: Episode,
-    actions: PanelActions,
+    actions: VideoActions,
     onToggleFavorite: (String) -> Unit,
     onMarkPosted: (String, Boolean) -> Unit,
 ) {
@@ -326,20 +322,20 @@ private fun PostCard(
             Text("SAVE → POST → TRACK", style = MaterialTheme.typography.labelSmall, color = cs.primary)
             Spacer(Modifier.height(6.dp))
             Text(
-                "Save panels puts the 5 images in Photos › Pictures/BlockShorts. In TikTok: Create › Photos, select them in order, paste the caption.",
+                "Save video puts the MP4 in Photos › Movies/BlockShorts. Share sends the video straight to TikTok, Reels or Shorts; paste the caption there.",
                 style = MaterialTheme.typography.bodySmall,
                 color = cs.onSurfaceVariant
             )
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PillButton(
-                    text = if (actions.busy.value) "Saving…" else "Save panels",
+                    text = if (actions.busy.value) "Saving…" else "Save video",
                     onClick = actions.save,
                     enabled = !actions.busy.value,
                     modifier = Modifier.weight(1f)
                 )
                 PillButton(
-                    text = if (actions.busy.value) "Working…" else "Share panels",
+                    text = if (actions.busy.value) "Working…" else "Share video",
                     onClick = actions.share,
                     enabled = !actions.busy.value,
                     tonal = true,
@@ -362,7 +358,7 @@ private fun PostCard(
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                if (episode.posted) "Marked as posted on TikTok (a local tracker, not an upload)." else "“Mark posted” only tracks that you posted it — the app never uploads for you.",
+                if (episode.posted) "Marked as posted (a local tracker, not an upload)." else "“Mark posted” only tracks that you posted it — the app never uploads for you.",
                 style = MaterialTheme.typography.bodySmall,
                 color = if (episode.posted) cs.primary else cs.onSurfaceVariant
             )
@@ -371,70 +367,48 @@ private fun PostCard(
 }
 
 @Composable
-private fun PanelPager(episode: Episode, onOpen: (Int) -> Unit) {
+private fun VideoPreviewCard(episode: Episode, onOpen: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val context = LocalContext.current
-    val accentArgb = cs.primary.toArgb()
-    val panels: List<Panel> = remember(episode.id) { Panels.build(episode) }
-    val pagerState = rememberPagerState(pageCount = { panels.size })
-    val cache = remember(episode.id) { mutableStateMapOf<Int, Bitmap>() }
-
-    LaunchedEffect(pagerState.currentPage, episode.id) {
-        val page = pagerState.currentPage
-        listOf(page, page + 1)
-            .filter { it in panels.indices && cache[it] == null }
-            .forEach { i ->
-                cache[i] = withContext(Dispatchers.Default) {
-                    PanelRenderer.render(context, episode, panels, i, accentArgb)
-                }
-            }
-        // Drop far-away pages so only a few 1080x1920 bitmaps stay in memory.
-        cache.keys.filter { kotlin.math.abs(it - page) > 1 }.forEach { key ->
-            cache.remove(key)
+    val thumb by produceState<Bitmap?>(null, episode.id) {
+        value = withContext(Dispatchers.IO) {
+            val file = VideoExporter.ensure(context, episode, cs.primary.toArgb()) { }
+            VideoExporter.thumbnail(file)
         }
     }
 
-    Column {
-        HorizontalPager(state = pagerState, pageSpacing = 12.dp) { page ->
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier
-                        .fillMaxWidth(0.9f)
-                        .aspectRatio(9f / 16f)
-                        .clip(MaterialTheme.shapes.large)
-                        .tap(androidx.compose.ui.semantics.Role.Button) { onOpen(page) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    val bitmap = cache[page]
-                    if (bitmap != null) {
-                        Image(
-                            bitmap = bitmap.asImageBitmap(),
-                            contentDescription = panels.getOrNull(page)?.label ?: "Panel",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    } else {
-                        Box(Modifier.fillMaxSize().background(cs.surfaceContainerHighest))
-                    }
-                    Box(Modifier.align(Alignment.BottomEnd).padding(10.dp)) {
-                        FilterPill("Open", selected = false, onClick = { onOpen(page) })
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            repeat(panels.size) { i ->
-                val active = pagerState.currentPage == i
-                Box(
-                    Modifier
-                        .padding(horizontal = 3.dp)
-                        .height(9.dp)
-                        .width(if (active) 30.dp else 9.dp)
-                        .clip(CircleShape)
-                        .background(if (active) cs.primary else cs.onSurface.copy(alpha = 0.25f))
+    HairlineCard(Modifier.fillMaxWidth()) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(9f / 16f)
+                .clip(MaterialTheme.shapes.large)
+                .tap(Role.Button) { onOpen() },
+            contentAlignment = Alignment.Center
+        ) {
+            val bitmap = thumb
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = "Animated short preview",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
                 )
+            } else {
+                Box(Modifier.fillMaxSize().background(cs.surfaceContainerHighest))
             }
+            Box(
+                Modifier.size(64.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)),
+                Alignment.Center
+            ) {
+                Text("▶", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+            }
+            Text(
+                "00:15 · 5 beats",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White,
+                modifier = Modifier.align(Alignment.BottomStart).padding(12.dp)
+            )
         }
     }
 }

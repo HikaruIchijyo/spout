@@ -3,9 +3,9 @@ package com.shadow.blockshorts.ui.screens
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.graphics.Bitmap
+import android.net.Uri
+import android.widget.VideoView
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -15,85 +15,80 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.shadow.blockshorts.data.Episode
-import com.shadow.blockshorts.data.PanelRenderer
 import com.shadow.blockshorts.data.Panels
+import com.shadow.blockshorts.data.VideoExporter
 import com.shadow.blockshorts.ui.components.FilterPill
 import com.shadow.blockshorts.ui.components.PillButton
 import com.shadow.blockshorts.ui.components.RoundIconButton
-import com.shadow.blockshorts.ui.rememberPanelActions
+import com.shadow.blockshorts.ui.rememberVideoActions
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.io.File
 
-/**
- * Full screen TikTok-style carousel: one 9:16 panel at a time, swipe through,
- * tap to show/hide controls. Bitmaps are the same ones exported/shared.
- */
+/** Full-screen player for the animated short, with save/share/caption actions. */
 @Composable
-fun CarouselScreen(
+fun VideoScreen(
     episode: Episode,
-    startPage: Int = 0,
     onClose: () -> Unit,
     onMessage: (String) -> Unit,
     onMarkPosted: (Boolean) -> Unit,
 ) {
-    val panels = remember(episode.id, episode.createdAt, episode.hook) { Panels.build(episode) }
-    val pagerState = rememberPagerState(
-        initialPage = startPage.coerceIn(0, panels.lastIndex.coerceAtLeast(0)),
-        pageCount = { panels.size }
-    )
-    val bitmaps: SnapshotStateMap<Int, Bitmap> = remember(episode.id) { mutableStateMapOf() }
     val context = LocalContext.current
     val accent = MaterialTheme.colorScheme.primary
-    val accentArgb = accent.toArgb()
-    val actions = rememberPanelActions(episode, onMessage)
-    var chrome by remember { mutableStateOf(true) }
+    val panels = remember(episode.id) { Panels.build(episode) }
+    val actions = rememberVideoActions(episode, onMessage)
 
-    LaunchedEffect(pagerState.currentPage, panels.size) {
-        val page = pagerState.currentPage
-        listOf(page, page + 1).filter { it in panels.indices && bitmaps[it] == null }.forEach { i ->
-            val bitmap = withContext(Dispatchers.Default) {
-                PanelRenderer.render(context, episode, panels, i, accentArgb)
-            }
-            bitmaps[i] = bitmap
+    var chrome by remember { mutableStateOf(true) }
+    var file by remember(episode.id) { mutableStateOf<File?>(null) }
+    var error by remember(episode.id) { mutableStateOf<String?>(null) }
+    var playing by remember { mutableStateOf(false) }
+    var position by remember { mutableStateOf(0L) }
+    val player = remember { mutableStateOf<VideoView?>(null) }
+    val loadedPath = remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(episode.id) {
+        val result = withContext(Dispatchers.IO) {
+            runCatching { VideoExporter.ensure(context, episode, accent.toArgb()) { } }
+        }
+        result.onSuccess { file = it }
+        result.onFailure { error = it.message ?: "unknown error" }
+    }
+    LaunchedEffect(file) {
+        while (file != null) {
+            position = player.value?.currentPosition ?: 0L
+            delay(250)
         }
     }
 
+    val beat = (position / 3000L).toInt().coerceIn(0, panels.lastIndex.coerceAtLeast(0))
     ImmersiveBars()
 
     Box(
@@ -102,18 +97,38 @@ fun CarouselScreen(
             .background(Color.Black)
             .pointerInput(Unit) { detectTapGestures { chrome = !chrome } }
     ) {
-        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
-            val bitmap = bitmaps[page]
+        val mp4 = file
+        if (mp4 != null) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { ctx ->
+                    VideoView(ctx).apply {
+                        setOnPreparedListener { media ->
+                            media.isLooping = true
+                            playing = true
+                        }
+                        player.value = this
+                    }
+                },
+                update = { view ->
+                    val path = mp4.absolutePath
+                    if (loadedPath.value != path) {
+                        loadedPath.value = path
+                        view.setVideoURI(Uri.fromFile(File(path)))
+                    }
+                }
+            )
+        } else {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (bitmap != null) {
-                    Image(
-                        bitmap = bitmap.asImageBitmap(),
-                        contentDescription = panels.getOrNull(page)?.label ?: "Panel",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Fit
-                    )
-                } else {
+                if (error == null) {
                     CircularProgressIndicator(color = accent, strokeWidth = 3.dp)
+                } else {
+                    Text(
+                        "Couldn't make the video: $error",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFFF5F1E8),
+                        modifier = Modifier.padding(24.dp)
+                    )
                 }
             }
         }
@@ -137,16 +152,27 @@ fun CarouselScreen(
                     }
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                         Text(
-                            "Carousel · ${pagerState.currentPage + 1}/${panels.size}",
+                            "Animated short · ${beat + 1}/${panels.size}",
                             style = MaterialTheme.typography.titleMedium,
                             color = Color(0xFFF5F1E8)
                         )
                         Text(
-                            "Swipe · these 9:16 images are what gets saved/shared",
+                            panels.getOrNull(beat)?.text.orEmpty(),
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xB3F5F1E8),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    RoundIconButton(onClick = {
+                        val view = player.value ?: return@RoundIconButton
+                        if (playing) view.pause() else view.start()
+                        playing = !playing
+                    }) {
+                        Text(
+                            if (playing) "❚❚" else "▶",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -161,14 +187,12 @@ fun CarouselScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     panels.indices.forEach { i ->
-                        val active = pagerState.currentPage == i
                         Box(
                             Modifier
                                 .padding(horizontal = 3.dp)
-                                .height(7.dp)
-                                .width(if (active) 26.dp else 7.dp)
-                                .clip(CircleShape)
-                                .background(if (active) accent else Color(0x66F5F1E8))
+                                .background(if (i == beat) accent else Color(0x66F5F1E8))
+                                .padding(horizontal = if (i == beat) 13.dp else 3.5.dp)
+                                .padding(vertical = 3.5.dp)
                         )
                     }
                 }
@@ -184,13 +208,13 @@ fun CarouselScreen(
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PillButton(
-                            text = if (actions.busy.value) "Saving…" else "Save panels",
+                            text = if (actions.busy.value) "Saving…" else "Save video",
                             onClick = actions.save,
                             enabled = !actions.busy.value,
                             modifier = Modifier.weight(1f)
                         )
                         PillButton(
-                            text = if (actions.busy.value) "Working…" else "Share panels",
+                            text = if (actions.busy.value) "Working…" else "Share video",
                             onClick = actions.share,
                             enabled = !actions.busy.value,
                             tonal = true,
@@ -206,7 +230,7 @@ fun CarouselScreen(
                         )
                     }
                     Text(
-                        "Save panels puts these images in Photos (Pictures/BlockShorts); Share panels sends them to the share sheet in order. In TikTok: Create › Photos, paste the caption.",
+                        "Save puts the MP4 in Photos (Movies/BlockShorts). Share sends the video to TikTok, Reels or Shorts; paste the caption there.",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color(0xB3F5F1E8)
                     )

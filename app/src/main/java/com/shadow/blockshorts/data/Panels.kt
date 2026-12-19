@@ -11,16 +11,16 @@ data class Panel(
 )
 
 /**
- * Builds the ordered carousel a TikTok post needs:
+ * Builds the ordered beats of a short:
  * hook panel, one panel per beat, punchline panel.
- * Art keys rotate so no two panels in an episode share the same image.
+ * These keys only give each beat a distinct scene accent; the frames themselves
+ * are drawn from scratch by [VideoRenderer].
  */
 object Panels {
-    /** Used for episodes saved by older versions that stored fewer than 5 art keys. */
-    private val FALLBACK = StoryEngine.ART_FILES
+    private val DEFAULT_KEYS = listOf("town", "chaos", "chase", "glitch", "win")
 
     fun build(episode: Episode): List<Panel> {
-        val art = (episode.artKeys.filter { it.isNotBlank() } + FALLBACK).distinct()
+        val art = (episode.artKeys.filter { it.isNotBlank() } + DEFAULT_KEYS).distinct()
         val out = mutableListOf<Panel>()
         fun next(kind: PanelKind, label: String, text: String) {
             out += Panel(out.size, label, text, art[out.size % art.size], kind)

@@ -18,6 +18,8 @@ import com.shadow.blockshorts.MainActivity
 import com.shadow.blockshorts.R
 import com.shadow.blockshorts.data.Repo
 import com.shadow.blockshorts.data.StoryEngine
+import com.shadow.blockshorts.data.VideoExporter
+import com.shadow.blockshorts.data.VideoRenderer
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
@@ -42,6 +44,14 @@ class DailyWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
             repo.rememberSeedTitle(seed.title)
             repo.rememberScriptIds(episode.scriptIds)
             repo.rememberArtKeys(episode.artKeys)
+            // Render while the phone is idle so the video is ready on open.
+            runCatching {
+                VideoExporter.ensure(
+                    applicationContext,
+                    episode,
+                    VideoRenderer.resolveAccent(applicationContext)
+                ) { }
+            }
             showNotification(applicationContext, episode.hook)
         }
         return Result.success()

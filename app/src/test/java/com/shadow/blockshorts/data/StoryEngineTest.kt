@@ -16,7 +16,7 @@ class StoryEngineTest {
         assertTrue(ep.hook.isNotBlank())
         assertEquals(3, ep.beats.size)
         assertTrue(ep.punchline.isNotBlank())
-        assertTrue(ep.caption.contains("#roblox"))
+        assertTrue(ep.caption.contains("#blockshorts"))
         assertEquals("idea", ep.seedKind)
     }
 

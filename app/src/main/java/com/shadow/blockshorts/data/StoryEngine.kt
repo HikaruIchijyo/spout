@@ -21,46 +21,12 @@ import kotlin.random.Random
  * Variety is enforced, not hoped for:
  *  - every generated line has a stable id and the last few episodes' ids are avoided,
  *  - each mood owns a pool of 8 hooks / 6 reactions / 8 punchlines (6 / 4 / 5 in 中文),
- *  - panels draw the bundled Whale-chan art; an episode never reuses the previous
- *    episode's five images and the pool is big enough to rotate for days,
+ *  - the five beats are drawn as original blocky characters and props by
+ *    [VideoRenderer], with no bundled character art or outside assets,
  *  - seen titles expire after 30 days instead of blocking a story forever.
  */
 object StoryEngine {
 
-    /**
-     * The bundled character art (from the deepseek-whalechan fan-art pack).
-     * Every panel shows Whale-chan; five different images per episode.
-     */
-    val ART_FILES: List<String> = listOf(
-        "whalechan-comic-brain-backup-recovery.webp",
-        "whalechan-comic-bug-transparency-badge.webp",
-        "whalechan-comic-carbon-based-love-reply.webp",
-        "whalechan-comic-css-minimal-motion.webp",
-        "whalechan-comic-debugger-traffic-light.webp",
-        "whalechan-comic-fat-whale-wordplay.webp",
-        "whalechan-comic-lunch-stability-test.webp",
-        "whalechan-comic-perfect-start-rate.webp",
-        "whalechan-comic-qwen-translation-contractor.webp",
-        "whalechan-comic-refrigerator-loophole.webp",
-        "whalechan-comic-script-deletion-meaning-theft.webp",
-        "whalechan-comic-server-self-play.webp",
-        "whalechan-comic-start-writing-loop.webp",
-        "whalechan-comic-tetris-break-reward.webp",
-        "whalechan-comic-zero-action-loyalty.webp",
-        "whalechan-post-answer-delivered.webp",
-        "whalechan-post-low-power-mode.webp",
-        "whalechan-post-rice-to-reason.webp",
-        "whalechan-poster-dream-computing.webp",
-        "whalechan-poster-reasoning-conductor.webp",
-        "whalechan-poster-rice-energy.webp",
-        "whalechan-banner-first-bite.webp",
-        "whalechan-banner-rice-before-reason.webp",
-        "whalechan-banner-rice-bowl-closeup.webp",
-        "whalechan-hero-banner.webp",
-        "whalechan-standard-character-portrait.webp",
-    )
-
-    val ART_VARIANTS: Int get() = ART_FILES.size
     private const val VARIETY_WINDOW = 8
     private val dailyPrompts = listOf(
         "a noob gets admin powers in a block town for one day",
@@ -117,7 +83,7 @@ object StoryEngine {
         val (hId,h)=pick(hooks,"h"); val (b2Id,b2)=pick(beat2,"b2"); val (b3Id,b3)=pick(beat3,"b3"); val (pId,p)=pick(punchlines,"p")
         val hook=h.replace("{idea}", clean.replaceFirstChar{ it.lowercase() })
         val beats=listOf("It all started when $clean.", b2, b3)
-        val caption="$hook #roblox #shorts #story"
+        val caption="$hook #blockshorts #shorts #story"
         return Episode(
             date=date,
             sourceTitle=clean,
@@ -126,7 +92,7 @@ object StoryEngine {
             beats=beats,
             punchline=p,
             caption=caption,
-            hashtags=listOf("#roblox","#shorts","#story","#gaming"),
+            hashtags=listOf("#blockshorts","#shorts","#story","#gaming"),
             artKeys=listOf("town","chaos","chase","glitch","win"),
             scriptIds=listOf(hId,b2Id,b3Id,pId),
             seedKind="idea"

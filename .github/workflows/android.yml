@@ -1,8 +1,9 @@
 name: Android CI
 
 on:
+  # Only the v* tag builds, so a commit pushed to dev + tagged produces one
+  # CI run (the tagged one), not two.
   push:
-    branches: [ dev ]
     tags: [ 'v*' ]
   workflow_dispatch:
   pull_request:
