@@ -261,9 +261,9 @@ private fun GenerationStatus(gen: GenState) {
             value = 0L
             return@produceState
         }
-        while (true) {
-            value = System.currentTimeMillis() - gen.startedAt
-            delay(200)
+        while (gen.busy) {
+            value = (android.os.SystemClock.elapsedRealtime() - gen.startedAt).coerceAtLeast(0L)
+            delay(100)
         }
     }
     val shown by animateFloatAsState(
@@ -272,6 +272,7 @@ private fun GenerationStatus(gen: GenState) {
         label = "gen-progress"
     )
     val seconds = (elapsed / 1000).toInt()
+    val elapsedLabel = "%d:%02d elapsed".format(Locale.US, seconds / 60, seconds % 60)
     val eta = when {
         !gen.busy -> 0
         shown >= 0.99f -> 0
@@ -294,7 +295,7 @@ private fun GenerationStatus(gen: GenState) {
             )
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(String.format(Locale.US, "%ds elapsed", seconds), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                Text(elapsedLabel, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, fontFeatureSettings = "tnum")
                 Text(
                     when {
                         eta < 0 -> "estimating…"

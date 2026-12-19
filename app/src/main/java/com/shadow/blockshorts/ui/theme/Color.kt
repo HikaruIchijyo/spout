@@ -22,7 +22,7 @@ val AccentOrange = Accent("Orange", Color(0xFFC2410C), Color(0xFFFAE0D3), Color(
 val AccentRose   = Accent("Rose",   Color(0xFFBE185D), Color(0xFFF9D9E7), Color(0xFF4F0A29), Color(0xFFF472B6), Color(0xFF4D1733), Color(0xFFFFD9EA), Color(0xFF0D1214))
 
 val AccentPalette = listOf(AccentBlue, AccentTeal, AccentPandan, AccentIndigo, AccentViolet, AccentGreen, AccentAmber, AccentOrange, AccentRose)
-val DefaultAccent = AccentBlue // deep-sea fit, still within DESIGN.md palette
+val DefaultAccent = AccentPandan // Stream default: Pandan lime
 
 @Immutable
 data class Tones(
@@ -53,3 +53,8 @@ val ContainerHighest = Color(0xFF252830)
 val Secondary = Color(0xFFB8BBA9)
 val OnSecondary = Color(0xFF1E2014)
 val ErrorColor = Color(0xFFFF8A73)
+
+/** Warm off-white ink for chrome drawn over dark video frames. */
+val VideoInk = Color(0xFFF5F1E8)
+val VideoInkDim = Color(0xB3F5F1E8)
+val VideoInkGhost = Color(0x66F5F1E8)

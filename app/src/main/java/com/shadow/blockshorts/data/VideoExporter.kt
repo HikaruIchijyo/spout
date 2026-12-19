@@ -29,16 +29,18 @@ object VideoExporter {
         context: Context,
         episode: Episode,
         accent: Int? = null,
+        narration: Narrator.WavPcm? = null,
         onProgress: (Float) -> Unit = {},
     ): File = withContext(Dispatchers.IO) {
         val lock = locks.getOrPut(episode.id) { Any() }
         synchronized(lock) {
             val cached = fileFor(context, episode)
-            if (cached.exists() && cached.length() > 1024L) {
+            if (VideoRenderer.isPlayable(cached)) {
                 onProgress(1f)
                 cached
             } else {
-                VideoRenderer.renderBlocking(context, episode, accent, onProgress)
+                runCatching { cached.delete() }
+                VideoRenderer.renderBlocking(context, episode, accent, narration, onProgress)
             }
         }
     }

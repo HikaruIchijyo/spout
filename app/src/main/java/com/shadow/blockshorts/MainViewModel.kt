@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.shadow.blockshorts.data.AppSettings
 import com.shadow.blockshorts.data.Episode
+import com.shadow.blockshorts.data.Narrator
 import com.shadow.blockshorts.data.Repo
 import com.shadow.blockshorts.data.StoryEngine
 import com.shadow.blockshorts.data.VideoExporter
@@ -86,7 +87,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun generateFor(date: String, replace: Boolean, announce: Boolean, idea: String? = null) {
         if (_gen.value.busy) return
-        _gen.value = GenState(busy = true, stage = "Picking a story…", progress = 0.08f, startedAt = System.currentTimeMillis())
+        _gen.value = GenState(busy = true, stage = "Picking a story…", progress = 0.08f, startedAt = android.os.SystemClock.elapsedRealtime())
         try {
             val s = repo.readSettings()
             val seen = repo.getSeenTitles().toMutableSet()
@@ -110,10 +111,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 repo.rememberArtKeys(episode.artKeys)
             }
 
+            setStage(0.58f, "Recording narration…")
+            val app = getApplication<android.app.Application>()
+            val narration = runCatching { Narrator.synthesize(app, episode, s) }.getOrNull()
+
             setStage(0.66f, "Rendering the video…")
             withContext(Dispatchers.IO) {
-                val app = getApplication<android.app.Application>()
-                VideoExporter.ensure(app, episode, VideoRenderer.resolveAccent(app)) { p ->
+                VideoExporter.ensure(app, episode, VideoRenderer.resolveAccent(app), narration) { p ->
                     setStage(0.66f + 0.30f * p, "Rendering the video…")
                 }
             }

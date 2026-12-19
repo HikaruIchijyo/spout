@@ -41,5 +41,5 @@ data class AppSettings(
     val sourceHn: Boolean = true,
     val sourceReddit: Boolean = true,
     val sourceAiRss: Boolean = true,
-    val accentName: String = "Blue"
+    val accentName: String = "Pandan"
 )

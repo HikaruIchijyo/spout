@@ -214,7 +214,7 @@ private fun androidx.datastore.preferences.core.Preferences.toSettings(): AppSet
     sourceHn = this[Keys.sourceHn] ?: true,
     sourceReddit = this[Keys.sourceReddit] ?: true,
     sourceAiRss = this[Keys.sourceAiRss] ?: true,
-    accentName = this[Keys.accent] ?: "Blue",
+    accentName = this[Keys.accent] ?: "Pandan",
 )
 
 private fun Episode.toJson(): JSONObject = JSONObject().apply {

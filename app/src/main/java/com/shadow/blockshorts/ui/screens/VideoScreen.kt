@@ -3,7 +3,6 @@ package com.shadow.blockshorts.ui.screens
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.net.Uri
 import android.widget.VideoView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -47,6 +46,9 @@ import com.shadow.blockshorts.data.VideoExporter
 import com.shadow.blockshorts.ui.components.FilterPill
 import com.shadow.blockshorts.ui.components.PillButton
 import com.shadow.blockshorts.ui.components.RoundIconButton
+import com.shadow.blockshorts.ui.theme.VideoInk
+import com.shadow.blockshorts.ui.theme.VideoInkDim
+import com.shadow.blockshorts.ui.theme.VideoInkGhost
 import com.shadow.blockshorts.ui.rememberVideoActions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -98,7 +100,7 @@ fun VideoScreen(
             .pointerInput(Unit) { detectTapGestures { chrome = !chrome } }
     ) {
         val mp4 = file
-        if (mp4 != null) {
+        if (mp4 != null && error == null) {
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
@@ -106,6 +108,11 @@ fun VideoScreen(
                         setOnPreparedListener { media ->
                             media.isLooping = true
                             playing = true
+                            media.start()
+                        }
+                        setOnErrorListener { _, _, _ ->
+                            error = "This video couldn't be played"
+                            true
                         }
                         player.value = this
                     }
@@ -114,7 +121,7 @@ fun VideoScreen(
                     val path = mp4.absolutePath
                     if (loadedPath.value != path) {
                         loadedPath.value = path
-                        view.setVideoURI(Uri.fromFile(File(path)))
+                        view.setVideoPath(path)
                     }
                 }
             )
@@ -124,9 +131,10 @@ fun VideoScreen(
                     CircularProgressIndicator(color = accent, strokeWidth = 3.dp)
                 } else {
                     Text(
-                        "Couldn't make the video: $error",
+                        if (file != null) "The video couldn't be played. $error"
+                        else "Couldn't make the video: $error",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFFF5F1E8),
+                        color = VideoInk,
                         modifier = Modifier.padding(24.dp)
                     )
                 }
@@ -154,12 +162,12 @@ fun VideoScreen(
                         Text(
                             "Animated short · ${beat + 1}/${panels.size}",
                             style = MaterialTheme.typography.titleMedium,
-                            color = Color(0xFFF5F1E8)
+                            color = VideoInk
                         )
                         Text(
                             panels.getOrNull(beat)?.text.orEmpty(),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xB3F5F1E8),
+                            color = VideoInkDim,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -190,7 +198,7 @@ fun VideoScreen(
                         Box(
                             Modifier
                                 .padding(horizontal = 3.dp)
-                                .background(if (i == beat) accent else Color(0x66F5F1E8))
+                                .background(if (i == beat) accent else VideoInkGhost)
                                 .padding(horizontal = if (i == beat) 13.dp else 3.5.dp)
                                 .padding(vertical = 3.5.dp)
                         )
@@ -232,7 +240,7 @@ fun VideoScreen(
                     Text(
                         "Save puts the MP4 in Photos (Movies/BlockShorts). Share sends the video to TikTok, Reels or Shorts; paste the caption there.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xB3F5F1E8)
+                        color = VideoInkDim
                     )
                 }
             }
