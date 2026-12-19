@@ -17,6 +17,7 @@ import androidx.work.WorkerParameters
 import com.shadow.blockshorts.MainActivity
 import com.shadow.blockshorts.R
 import com.shadow.blockshorts.data.Narrator
+import com.shadow.blockshorts.data.OnlineNarrator
 import com.shadow.blockshorts.data.Repo
 import com.shadow.blockshorts.data.StoryEngine
 import com.shadow.blockshorts.data.VideoExporter
@@ -48,6 +49,8 @@ class DailyWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
             // Render while the phone is idle so the video is ready on open.
             runCatching {
                 val narration = runCatching {
+                    OnlineNarrator.synthesize(applicationContext, episode, settings)
+                }.getOrNull() ?: runCatching {
                     Narrator.synthesize(applicationContext, episode, settings)
                 }.getOrNull()
                 VideoExporter.ensure(

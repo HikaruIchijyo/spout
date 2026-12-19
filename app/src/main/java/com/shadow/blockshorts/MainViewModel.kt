@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.shadow.blockshorts.data.AppSettings
 import com.shadow.blockshorts.data.Episode
 import com.shadow.blockshorts.data.Narrator
+import com.shadow.blockshorts.data.OnlineNarrator
 import com.shadow.blockshorts.data.Repo
 import com.shadow.blockshorts.data.StoryEngine
 import com.shadow.blockshorts.data.VideoExporter
@@ -113,7 +114,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
             setStage(0.58f, "Recording narration…")
             val app = getApplication<android.app.Application>()
-            val narration = runCatching { Narrator.synthesize(app, episode, s) }.getOrNull()
+            val narration = runCatching { OnlineNarrator.synthesize(app, episode, s) }.getOrNull()
+                ?: runCatching { Narrator.synthesize(app, episode, s) }.getOrNull()
 
             setStage(0.66f, "Rendering the video…")
             withContext(Dispatchers.IO) {
