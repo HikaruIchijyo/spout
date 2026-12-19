@@ -12,8 +12,8 @@ android {
         applicationId = "com.shadow.blockshorts"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.0.3-dev"
+        versionCode = 9
+        versionName = "0.0.4-dev"
 
         vectorDrawables { useSupportLibrary = true }
     }
