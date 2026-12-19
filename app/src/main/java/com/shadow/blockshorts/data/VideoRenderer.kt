@@ -169,10 +169,10 @@ object VideoRenderer {
                     // frames until then instead of dropping them: a slow or silent
                     // narration used to leave an MP4 with zero video samples.
                     if (!muxerStarted) {
-                        (if (isAudio) pendingAudio else pendingVideo) += PendingBuffer(index, bi.dup())
+                        (if (isAudio) pendingAudio else pendingVideo) += PendingBuffer(index, copyInfo(bi))
                         return
                     }
-                    writePending(c, mutableListOf(PendingBuffer(index, bi.dup())), isAudio)
+                    writePending(c, mutableListOf(PendingBuffer(index, copyInfo(bi))), isAudio)
                 }
             }
         }
@@ -294,6 +294,10 @@ object VideoRenderer {
     private data class AudioSetup(val codec: MediaCodec, val sampleRate: Int, val channels: Int)
 
     private data class PendingBuffer(val index: Int, val info: MediaCodec.BufferInfo)
+
+    private fun copyInfo(src: MediaCodec.BufferInfo): MediaCodec.BufferInfo = MediaCodec.BufferInfo().apply {
+        set(src.offset, src.size, src.presentationTimeUs, src.flags)
+    }
 
     private fun setupAudio(n: Narrator.WavPcm): AudioSetup? = try {
         val ac = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
