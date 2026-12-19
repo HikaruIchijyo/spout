@@ -98,35 +98,64 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val seed = if (idea != null) com.shadow.blockshorts.data.StorySeed(title = idea, source = "Your idea", kind = "idea")
             else StoryEngine.findStory(s, seen) { progress, stage -> setStage(progress, stage) }
 
-            setStage(0.45f, "Writing the script…")
+            setStage(0.25f, "Writing the script…")
             val recentScripts = withContext(Dispatchers.IO) { repo.getScriptHistory() }
             val usedArt = withContext(Dispatchers.IO) { repo.getArtHistory() }
-            val episode = withContext(Dispatchers.Default) {
-                StoryEngine.makeEpisode(seed = seed, settings = s, date = date, forceFresh = replace, recentScriptIds = recentScripts, usedArtKeys = usedArt)
-            }
-
-            withContext(Dispatchers.IO) {
-                if (replace) repo.replaceForDate(date, episode) else (repo.getByDate(date) ?: repo.replaceForDate(date, episode))
-                repo.rememberSeedTitle(seed.title)
-                repo.rememberScriptIds(episode.scriptIds)
-                repo.rememberArtKeys(episode.artKeys)
-            }
-
-            setStage(0.58f, "Recording narration…")
-            val app = getApplication<android.app.Application>()
-            val narration = runCatching { OnlineNarrator.synthesize(app, episode, s) }.getOrNull()
-                ?: runCatching { Narrator.synthesize(app, episode, s) }.getOrNull()
-
-            setStage(0.66f, "Rendering the video…")
-            withContext(Dispatchers.IO) {
-                VideoExporter.ensure(app, episode, VideoRenderer.resolveAccent(app), narration) { p ->
-                    setStage(0.66f + 0.30f * p, "Rendering the video…")
+            val partsWanted = s.storyParts.coerceIn(1, 4)
+            val episodes = withContext(Dispatchers.Default) {
+                if (partsWanted > 1 || seed.kind == "idea") {
+                    StoryEngine.generateSeries(seed.title, recentScripts, date, if (seed.kind == "idea" || partsWanted > 1) partsWanted else 1).map {
+                        it.copy(sourceTitle = seed.title, sourceUrl = seed.url, seedKind = if (seed.kind == "joke") "auto" else seed.kind)
+                    }
+                } else {
+                    listOf(StoryEngine.makeEpisode(seed = seed, settings = s, date = date, forceFresh = replace, recentScriptIds = recentScripts, usedArtKeys = usedArt))
                 }
             }
+
+            val total = episodes.size.coerceAtLeast(1)
+            episodes.forEachIndexed { idx, ep ->
+                val base = 0.35f + (idx.toFloat() / total) * 0.60f
+                val label = if (ep.isPart) "Part ${ep.partIndex}/${ep.partCount}" else "episode"
+                setStage(base, "Recording narration ($label)…")
+                val app = getApplication<android.app.Application>()
+                val narration = runCatching { OnlineNarrator.synthesize(app, ep, s) }.getOrNull()
+                    ?: runCatching { Narrator.synthesize(app, ep, s) }.getOrNull()
+
+                setStage(base + 0.08f / total, "Rendering video ($label)…")
+                withContext(Dispatchers.IO) {
+                    VideoExporter.ensure(app, ep, VideoRenderer.resolveAccent(app), narration) { p ->
+                        setStage(base + (0.60f / total) * (0.2f + 0.8f * p), "Rendering video ($label)…")
+                    }
+                }
+                withContext(Dispatchers.IO) {
+                    if (!ep.isPart) {
+                        // single video: keep one episode per date
+                        if (replace) repo.deleteByDate(date)
+                        repo.replaceForDate(date, ep)
+                    } else {
+                        // parts: remove older parts for same series/date on first part, then upsert
+                        if (idx == 0 && replace) {
+                            // clear anything previously generated for today (single or old parts)
+                            val keep = repo.loadEpisodes().filterNot { it.date == date }
+                            repo.saveEpisodes(keep)
+                        }
+                        repo.upsert(ep)
+                    }
+                    repo.rememberSeedTitle(seed.title)
+                    repo.rememberScriptIds(ep.scriptIds)
+                    repo.rememberArtKeys(ep.artKeys)
+                }
+            }
+
             setStage(0.97f, "Almost ready…")
             _episodes.value = withContext(Dispatchers.IO) { repo.loadEpisodes().sortedByDescending { it.createdAt } }
             if (announce) {
-                _messages.tryEmit(if (idea != null) "Episode made from your idea" else "Today's episode is ready")
+                val msg = when {
+                    episodes.size > 1 -> "${episodes.size} parts ready"
+                    idea != null -> "Episode made from your idea"
+                    else -> "Today's episode is ready"
+                }
+                _messages.tryEmit(msg)
                 setStage(1f, "Done · ready to post")
             } else {
                 _gen.value = GenState()

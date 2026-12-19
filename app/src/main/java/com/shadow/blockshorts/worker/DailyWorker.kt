@@ -34,33 +34,40 @@ class DailyWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         if (existing == null) {
             val seen = repo.getSeenTitles()
             val seed = StoryEngine.findStory(settings, seen)
-            val episode = StoryEngine.makeEpisode(
-                seed = seed,
-                settings = settings,
-                date = date,
-                forceFresh = false,
-                recentScriptIds = repo.getScriptHistory(),
-                usedArtKeys = repo.getArtHistory(),
-            )
-            repo.replaceForDate(date, episode)
-            repo.rememberSeedTitle(seed.title)
-            repo.rememberScriptIds(episode.scriptIds)
-            repo.rememberArtKeys(episode.artKeys)
-            // Render while the phone is idle so the video is ready on open.
-            runCatching {
-                val narration = runCatching {
-                    OnlineNarrator.synthesize(applicationContext, episode, settings)
-                }.getOrNull() ?: runCatching {
-                    Narrator.synthesize(applicationContext, episode, settings)
-                }.getOrNull()
-                VideoExporter.ensure(
-                    applicationContext,
-                    episode,
-                    VideoRenderer.resolveAccent(applicationContext),
-                    narration
-                ) { }
+            val recent = repo.getScriptHistory()
+            val usedArt = repo.getArtHistory()
+            val parts = settings.storyParts.coerceIn(1, 4)
+            val episodes = if (parts > 1) {
+                StoryEngine.generateSeries(seed.title, recent, date, parts).map {
+                    it.copy(sourceTitle = seed.title, sourceUrl = seed.url, seedKind = seed.kind)
+                }
+            } else {
+                listOf(StoryEngine.makeEpisode(
+                    seed = seed, settings = settings, date = date,
+                    forceFresh = false, recentScriptIds = recent, usedArtKeys = usedArt
+                ))
             }
-            showNotification(applicationContext, episode.hook)
+            episodes.forEach { episode ->
+                if (!episode.isPart) repo.replaceForDate(date, episode) else repo.upsert(episode)
+                repo.rememberSeedTitle(seed.title)
+                repo.rememberScriptIds(episode.scriptIds)
+                repo.rememberArtKeys(episode.artKeys)
+                // Render while the phone is idle so the video is ready on open.
+                runCatching {
+                    val narration = runCatching {
+                        OnlineNarrator.synthesize(applicationContext, episode, settings)
+                    }.getOrNull() ?: runCatching {
+                        Narrator.synthesize(applicationContext, episode, settings)
+                    }.getOrNull()
+                    VideoExporter.ensure(
+                        applicationContext,
+                        episode,
+                        VideoRenderer.resolveAccent(applicationContext),
+                        narration
+                    ) { }
+                }
+            }
+            showNotification(applicationContext, episodes.first().hook)
         }
         return Result.success()
     }

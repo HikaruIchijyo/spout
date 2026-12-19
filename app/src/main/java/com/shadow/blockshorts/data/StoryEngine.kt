@@ -73,30 +73,65 @@ object StoryEngine {
     )
 
     fun generateFromIdea(idea: String, recentScriptIds: Set<String> = emptySet(), date: String = today()): Episode {
+        return generateSeries(idea, recentScriptIds, date, 1).first()
+    }
+
+    fun generateSeries(idea: String, recentScriptIds: Set<String> = emptySet(), date: String = today(), parts: Int = 1): List<Episode> {
         val clean = idea.trim().ifBlank { dailyPrompts.random() }
+        val total = parts.coerceIn(1, 4)
+        val seriesId = java.util.UUID.randomUUID().toString()
         val r = Random((clean.lowercase() + date).hashCode())
-        fun pick(list: List<String>, key: String): Pair<String,String> {
+        fun pick(list: List<String>, key: String, salt: Int): Pair<String,String> {
             val fresh = list.mapIndexed { i, v -> "$key$i" to v }.filter { it.first !in recentScriptIds }
             val pool = if (fresh.isNotEmpty()) fresh else list.mapIndexed { i, v -> "$key$i" to v }
-            return pool[r.nextInt(pool.size)]
+            return pool[(r.nextInt(pool.size) + salt) % pool.size]
         }
-        val (hId,h)=pick(hooks,"h"); val (b2Id,b2)=pick(beat2,"b2"); val (b3Id,b3)=pick(beat3,"b3"); val (pId,p)=pick(punchlines,"p")
-        val hook=h.replace("{idea}", clean.replaceFirstChar{ it.lowercase() })
-        val beats=listOf("It all started when $clean.", b2, b3)
-        val caption="$hook #blockshorts #shorts #story"
-        return Episode(
-            date=date,
-            sourceTitle=clean,
-            sourceUrl="",
-            hook=hook,
-            beats=beats,
-            punchline=p,
-            caption=caption,
-            hashtags=listOf("#blockshorts","#shorts","#story","#gaming"),
-            artKeys=listOf("town","chaos","chase","glitch","win"),
-            scriptIds=listOf(hId,b2Id,b3Id,pId),
-            seedKind="idea"
+        val partOpeners = listOf(
+            "It all started when %s.",
+            "After that, %s got even crazier.",
+            "Then the truth about %s came out.",
+            "In the final part, %s reached max chaos."
         )
+        val partClosers = listOf(
+            "But that was only the beginning…",
+            "Nobody was ready for what happened next.",
+            "The biggest twist was still coming.",
+            "And that's how the block town never forgot it."
+        )
+        return (1..total).map { idx ->
+            val (hId,h)=pick(hooks,"h", idx)
+            val (b2Id,b2)=pick(beat2,"b2", idx)
+            val (b3Id,b3)=pick(beat3,"b3", idx)
+            val (pId,p)=pick(punchlines,"p", idx)
+            val hook = if (idx == 1) h.replace("{idea}", clean.replaceFirstChar{ it.lowercase() })
+                else "Part $idx: ${clean.replaceFirstChar{ it.lowercase() }} gets wilder."
+            val opener = partOpeners[(idx - 1).coerceAtMost(partOpeners.lastIndex)].format(clean)
+            val closer = if (idx < total) partClosers[(idx - 1).coerceAtMost(partClosers.lastIndex)] else p
+            val beats = listOf(opener, b2, b3)
+            val caption = buildString {
+                if (total > 1) append("Part $idx/$total — ")
+                append(hook)
+                append(" #blockshorts #shorts #story")
+                if (total > 1) append(" #part$idx")
+            }
+            Episode(
+                id = java.util.UUID.randomUUID().toString(),
+                date = date,
+                sourceTitle = clean,
+                sourceUrl = "",
+                hook = hook,
+                beats = beats,
+                punchline = closer,
+                caption = caption,
+                hashtags = listOf("#blockshorts","#shorts","#story","#gaming") + if (total > 1) listOf("#part$idx") else emptyList(),
+                artKeys = listOf("town","chaos","chase","glitch","win"),
+                scriptIds = listOf(hId,b2Id,b3Id,pId,"part$idx"),
+                seedKind = "idea",
+                seriesId = if (total > 1) seriesId else "",
+                partIndex = if (total > 1) idx else 0,
+                partCount = if (total > 1) total else 0,
+            )
+        }
     }
 
     fun dailySeed(seen: Set<String>, date: String = today()): StorySeed {

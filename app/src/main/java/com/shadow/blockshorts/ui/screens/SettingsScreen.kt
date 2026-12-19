@@ -76,10 +76,31 @@ fun SettingsScreen(
             }
         }
 
+        item { SectionHeader("Story parts") }
+        item {
+            HairlineCard(Modifier.fillMaxWidth()) {
+                Column {
+                    Text("Parts per story", style = MaterialTheme.typography.titleMedium, color = cs.onSurface)
+                    Spacer(Modifier.height(4.dp))
+                    Text("Generate a full story split into parts. Each part is a separate ~15s video with PART n/N on the thumbnail.", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(1,2,3,4).forEach { n ->
+                            FilterPill(
+                                label = if (n == 1) "1 (single)" else "$n parts",
+                                selected = settings.storyParts == n,
+                                onClick = { onUpdate { it.copy(storyParts = n) } }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         item { SectionHeader("How it works") }
         item {
             HairlineCard(Modifier.fillMaxWidth()) {
-                Text("Leave the idea blank for a daily auto prompt, or type your own idea on the Today tab. The app writes a short 5-beat story and renders original blocky 9:16 frames you can save or share.", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+                Text("Leave the idea blank for a daily auto prompt, or type your own idea on the Today tab. The app writes a short 5-beat story and renders original blocky 9:16 frames you can save or share. With parts enabled, it generates one MP4 per part so you can post them in order.", style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
             }
         }
 

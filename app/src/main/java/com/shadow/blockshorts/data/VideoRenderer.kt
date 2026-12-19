@@ -405,8 +405,25 @@ object VideoRenderer {
             canvas.drawText(line, PAD + slide, HEIGHT - 340f + i * 74f, bodyPaint)
         }
 
+        // part label badge (thumbnail/visible on first frames)
+        if (episode.isPart) {
+            val badge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
+            val badgeText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(30, 30, 30); textSize = 34f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) letterSpacing = 0.08f
+            }
+            val label = episode.partLabel
+            val tw = badgeText.measureText(label)
+            val bx = WIDTH - PAD - tw - 36f
+            val by = 52f
+            canvas.drawRoundRect(RectF(bx, by, bx + tw + 36f, by + 54f), 14f, 14f, badge)
+            canvas.drawText(label, bx + 18f, by + 38f, badgeText)
+        }
+
         val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(220, 230, 230, 230); textSize = 34f }
-        canvas.drawText("BlockShorts • ${episode.date}", PAD, HEIGHT - 90f, small)
+        val bottomLeft = if (episode.isPart) "BlockShorts • ${episode.partLabel}" else "BlockShorts • ${episode.date}"
+        canvas.drawText(bottomLeft, PAD, HEIGHT - 90f, small)
         val right = "${beat + 1}/${panels.size}"
         canvas.drawText(right, WIDTH - PAD - small.measureText(right), HEIGHT - 90f, small)
 

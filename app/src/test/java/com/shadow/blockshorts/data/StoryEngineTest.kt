@@ -38,6 +38,24 @@ class StoryEngineTest {
     }
 
     @Test
+    fun generatesStoryParts() {
+        val parts = StoryEngine.generateSeries("a noob gets admin powers", emptySet(), "2026-01-01", 3)
+        assertEquals(3, parts.size)
+        assertEquals(parts.first().seriesId, parts.last().seriesId)
+        assertTrue(parts.all { it.isPart })
+        assertTrue(parts.all { it.partCount == 3 })
+        assertEquals(1, parts.first().partIndex)
+        assertEquals(3, parts.last().partIndex)
+        assertTrue(parts.first().caption.contains("Part 1/3"))
+        assertTrue(parts.last().caption.contains("#part3"))
+        assertEquals("PART 1/3", parts.first().partLabel)
+        // single episode keeps zero part metadata
+        val single = StoryEngine.generateSeries("a noob gets admin powers", emptySet(), "2026-01-01", 1).first()
+        assertFalse(single.isPart)
+        assertEquals("", single.partLabel)
+    }
+
+    @Test
     fun avoidsRecentScriptsWhenPossible() {
         val seen = mutableSetOf<String>()
         val hooks = mutableSetOf<String>()

@@ -162,7 +162,7 @@ fun TodayScreen(
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Spacer(Modifier.height(2.dp))
-                            Text(episode.sourceTitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                            Text(buildString { if (episode.isPart) append("${episode.partLabel} · "); append(episode.sourceTitle) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
                             if (episode.sourceUrl.isNotBlank()) {
                                 Spacer(Modifier.height(8.dp))
                                 FilterPill(label = "Open source link", selected = false, onClick = {

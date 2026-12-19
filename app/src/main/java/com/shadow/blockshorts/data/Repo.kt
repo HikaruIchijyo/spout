@@ -30,6 +30,7 @@ object Keys {
     val seenSeeds = stringPreferencesKey("seen_seed_titles")
     val scriptHistory = stringPreferencesKey("script_history")
     val artHistory = stringPreferencesKey("art_history")
+    val storyParts = intPreferencesKey("story_parts")
 }
 
 class Repo(private val context: Context) {
@@ -139,6 +140,11 @@ class Repo(private val context: Context) {
     }
 
     fun getByDate(date: String): Episode? = loadEpisodes().firstOrNull { it.date == date }
+
+    fun deleteByDate(date: String) {
+        val list = loadEpisodes().filterNot { it.date == date }
+        saveEpisodes(list)
+    }
     fun getById(id: String): Episode? = loadEpisodes().firstOrNull { it.id == id }
 
     fun toggleFavorite(id: String): Episode? {
@@ -215,6 +221,7 @@ private fun androidx.datastore.preferences.core.Preferences.toSettings(): AppSet
     sourceReddit = this[Keys.sourceReddit] ?: true,
     sourceAiRss = this[Keys.sourceAiRss] ?: true,
     accentName = this[Keys.accent] ?: "Pandan",
+    storyParts = (this[Keys.storyParts] ?: 1).coerceIn(1, 4),
 )
 
 private fun Episode.toJson(): JSONObject = JSONObject().apply {
@@ -222,6 +229,7 @@ private fun Episode.toJson(): JSONObject = JSONObject().apply {
     put("hook", hook); put("beats", JSONArray(beats)); put("punchline", punchline)
     put("caption", caption); put("hashtags", JSONArray(hashtags)); put("artKeys", JSONArray(artKeys))
     put("scriptIds", JSONArray(scriptIds)); put("seedKind", seedKind)
+    put("seriesId", seriesId); put("partIndex", partIndex); put("partCount", partCount)
     put("createdAt", createdAt); put("favorite", favorite); put("posted", posted)
 }
 
@@ -241,4 +249,7 @@ private fun JSONObject.toEpisode(): Episode = Episode(
     posted = optBoolean("posted"),
     scriptIds = optJSONArray("scriptIds")?.let { arr -> (0 until arr.length()).map { arr.getString(it) } } ?: emptyList(),
     seedKind = optString("seedKind", "feed"),
+    seriesId = optString("seriesId", ""),
+    partIndex = optInt("partIndex", 0),
+    partCount = optInt("partCount", 0),
 )

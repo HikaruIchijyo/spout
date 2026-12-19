@@ -18,9 +18,14 @@ data class Episode(
     val posted: Boolean = false,
     val scriptIds: List<String> = emptyList(),
     val seedKind: String = "auto", // "auto" = daily prompt, "idea" = user idea, "feed" legacy
+    val seriesId: String = "",
+    val partIndex: Int = 0, // 1-based when part of a series
+    val partCount: Int = 0,
 ) {
     val isFallback: Boolean get() = seedKind == "joke"
     val isIdea: Boolean get() = seedKind == "idea"
+    val isPart: Boolean get() = partCount > 1 && partIndex > 0
+    val partLabel: String get() = if (isPart) "PART $partIndex/$partCount" else ""
 }
 
 data class StorySeed(
@@ -41,5 +46,6 @@ data class AppSettings(
     val sourceHn: Boolean = true,
     val sourceReddit: Boolean = true,
     val sourceAiRss: Boolean = true,
-    val accentName: String = "Pandan"
+    val accentName: String = "Pandan",
+    val storyParts: Int = 1, // 1 = single video, 2-4 = story parts
 )
