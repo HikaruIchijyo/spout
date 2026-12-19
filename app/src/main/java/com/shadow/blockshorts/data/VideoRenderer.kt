@@ -268,15 +268,20 @@ object VideoRenderer {
     }
 
     private fun chooseColorFormat(codec: MediaCodec): Int {
-        val formats = codec.codecInfo.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC).colorFormats
-        val caps = MediaCodecInfo.CodecCapabilities
+        val formats = codec.codecInfo
+            .getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC)
+            .colorFormats
+            .toSet()
         // Prefer the flexible format: getInputImage() then reports the exact
         // plane strides/pixel strides, so we never guess NV12 vs NV21 order.
         return when {
-            caps.COLOR_FormatYUV420Flexible in formats -> caps.COLOR_FormatYUV420Flexible
-            caps.COLOR_FormatYUV420Planar in formats -> caps.COLOR_FormatYUV420Planar
-            caps.COLOR_FormatYUV420SemiPlanar in formats -> caps.COLOR_FormatYUV420SemiPlanar
-            else -> caps.COLOR_FormatYUV420Flexible
+            MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible in formats ->
+                MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible
+            MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Planar in formats ->
+                MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Planar
+            MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420SemiPlanar in formats ->
+                MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420SemiPlanar
+            else -> MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible
         }
     }
 

@@ -295,14 +295,18 @@ private fun GenerationStatus(gen: GenState) {
             )
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(elapsedLabel, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, fontFeatureSettings = "tnum")
+                Text(
+                    elapsedLabel,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = cs.onSurfaceVariant
+                )
                 Text(
                     when {
                         eta < 0 -> "estimating…"
                         eta == 0 -> "almost done"
                         else -> "≈ ${eta}s left"
                     },
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = cs.onSurfaceVariant
                 )
             }
