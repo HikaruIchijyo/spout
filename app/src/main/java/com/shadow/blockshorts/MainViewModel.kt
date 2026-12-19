@@ -98,7 +98,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val seed = if (idea != null) com.shadow.blockshorts.data.StorySeed(title = idea, source = "Your idea", kind = "idea")
             else StoryEngine.findStory(s, seen) { progress, stage -> setStage(progress, stage) }
 
-            setStage(0.25f, "Writing the script…")
+            setStage(0.46f, "Writing the script…")
             val recentScripts = withContext(Dispatchers.IO) { repo.getScriptHistory() }
             val usedArt = withContext(Dispatchers.IO) { repo.getArtHistory() }
             val partsWanted = s.storyParts.coerceIn(1, 4)

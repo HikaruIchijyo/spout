@@ -1,23 +1,22 @@
-## BlockShorts 0.0.2 (Pre-release)
+## BlockShorts 0.0.7 (Pre-release)
 
-Real animated video output on the `dev` branch.
+Original blocky animated shorts, generated on the phone.
 
 ### What's new
 
-- Generates a **real 9:16 MP4** for every episode: 540×960, 24 fps, ~15 s, five animated beats.
-- Encoded **on the phone** with the hardware H.264 encoder — works offline, no AI video key, no download, no server rendering.
+- **Story parts:** pick 1–4 parts in Settings. A multi-part story renders one MP4 per part, each labelled `PART n/N` on the thumbnail and in the caption.
+- **Free online narration (no key):** Google Translate's public TTS endpoint, with Android device TTS and silent MP4 as fallbacks.
+- **Free online prompt sources (no key):** fresh ideas from public RSS feeds and a clean joke API, scored and filtered. The local story engine writes the blocky script/shotlist; if the network is down, the built-in daily prompts are used.
+- Real 9:16 H.264 MP4 output: 540×960, 24 fps, ~15 s per part, rendered on-device.
 - Full-screen looping player with beat markers, pause, save, share and copy-caption controls.
-- Save puts the MP4 in Photos (`Movies/BlockShorts`); Share sends the video file to TikTok, Reels or Shorts.
-- Daily scheduled episodes render their video in the background so it is ready on open.
-- Captions now use `#blockshorts`; no Roblox branding or assets anywhere.
+- Captions use `#blockshorts`; no Roblox branding or assets anywhere.
 
 ### Important
 
 - **New package/name:** `com.shadow.blockshorts` / “BlockShorts” (fresh install; does not replace the old `com.shadow.whalechan` Spout build).
-- New adaptive icon.
 - Nothing posts automatically; “Mark posted” is only a local tracker.
 
 ### Install
 
-1. Download `BlockShorts-v0.0.2-<commit>.apk` from the release assets (signed).
+1. Download `BlockShorts-v0.0.7-<commit>.apk` from the release assets (signed).
 2. Install on Android and open BlockShorts.
