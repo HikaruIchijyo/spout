@@ -1,4 +1,4 @@
-## BlockShorts 0.0.7 (Pre-release)
+## BlockShorts 0.0.8 (Pre-release)
 
 Original blocky animated shorts, generated on the phone.
 
@@ -9,6 +9,7 @@ Original blocky animated shorts, generated on the phone.
 - **Free online prompt sources (no key):** fresh ideas from public RSS feeds and a clean joke API, scored and filtered. The local story engine writes the blocky script/shotlist; if the network is down, the built-in daily prompts are used.
 - Real 9:16 H.264 MP4 output: 540×960, 24 fps, ~15 s per part, rendered on-device.
 - Full-screen looping player with beat markers, pause, save, share and copy-caption controls.
+- Beat text is now burned in as animated chat-style bubbles (alternating blocky speakers) so the story reads without sound.
 - Captions use `#blockshorts`; no Roblox branding or assets anywhere.
 
 ### Important
@@ -18,5 +19,5 @@ Original blocky animated shorts, generated on the phone.
 
 ### Install
 
-1. Download `BlockShorts-v0.0.7-<commit>.apk` from the release assets (signed).
+1. Download `BlockShorts-v0.0.8-<commit>.apk` from the release assets (signed).
 2. Install on Android and open BlockShorts.

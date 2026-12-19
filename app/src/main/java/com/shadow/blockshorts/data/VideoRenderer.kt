@@ -385,25 +385,16 @@ object VideoRenderer {
         }
 
         val slide = (1f - local).coerceIn(0f, 1f) * 44f
-        val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.rgb(120, 220, 255)
-            textSize = 38f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) letterSpacing = 0.12f
-        }
-        canvas.drawText(panel.label.uppercase(), PAD + slide, HEIGHT - 430f, labelPaint)
-
-        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textSize = 60f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        }
-        val words = panel.text.split(" ")
-        val reveal = (local * 2.6f).coerceAtMost(1f)
-        val shown = words.take(max(1, (words.size * reveal).toInt())).joinToString(" ")
-        wrapText(shown, bodyPaint, WIDTH - PAD * 2).take(4).forEachIndexed { i, line ->
-            canvas.drawText(line, PAD + slide, HEIGHT - 340f + i * 74f, bodyPaint)
-        }
+        drawCaptionBubble(
+            canvas = canvas,
+            label = panel.label,
+            text = panel.text,
+            accent = accent,
+            alignRight = beat % 2 == 1,
+            reveal = (local * 2.6f).coerceAtMost(1f),
+            slide = slide,
+            kind = panel.kind,
+        )
 
         // part label badge (thumbnail/visible on first frames)
         if (episode.isPart) {
@@ -500,6 +491,72 @@ object VideoRenderer {
                     canvas.drawCircle(200f + i * 160f, 260f + i * 40f + bounce, 18f, p)
                 }
             }
+        }
+    }
+
+    /** Chat-style caption: alternating blocky speech bubbles with a reveal animation. */
+    private fun drawCaptionBubble(
+        canvas: Canvas,
+        label: String,
+        text: String,
+        accent: Int,
+        alignRight: Boolean,
+        reveal: Float,
+        slide: Float,
+        kind: PanelKind,
+    ) {
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = 44f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        }
+        val words = text.split(" ")
+        val shown = words.take(max(1, (words.size * reveal).toInt())).joinToString(" ")
+        val maxTextWidth = WIDTH - PAD * 2 - 72f
+        val lines = wrapText(shown, textPaint, maxTextWidth).take(4)
+        val lineH = 56f
+        val bubbleW = (lines.maxOfOrNull { textPaint.measureText(it) } ?: 0f)
+            .let { (it + 56f).coerceIn(220f, maxTextWidth + 56f) }
+        val bubbleH = lines.size * lineH + 54f
+        val baseX = if (alignRight) WIDTH - PAD - bubbleW else PAD
+        val x = baseX + if (alignRight) slide else -slide
+        val top = HEIGHT - 250f - bubbleH + slide * 0.25f
+
+        val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = 30f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) letterSpacing = 0.1f
+        }
+        val lw = labelPaint.measureText(label.uppercase())
+        canvas.drawRoundRect(
+            RectF(x, top - 46f, x + lw + 28f, top - 6f), 12f, 12f,
+            Paint().apply { color = if (kind == PanelKind.PUNCHLINE) accent else Color.argb(220, 46, 54, 74) }
+        )
+        canvas.drawText(label.uppercase(), x + 14f, top - 14f, labelPaint)
+
+        canvas.drawRoundRect(
+            RectF(x, top, x + bubbleW, top + bubbleH), 26f, 26f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(230, 20, 26, 42) }
+        )
+        canvas.drawRoundRect(
+            RectF(x + 2f, top + 2f, x + bubbleW - 2f, top + bubbleH - 2f), 24f, 24f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = if (alignRight) accent else Color.argb(210, 120, 220, 255)
+                style = Paint.Style.STROKE
+                strokeWidth = 3f
+            }
+        )
+
+        val avX = if (alignRight) x + bubbleW - 4f else x - 30f
+        canvas.drawRoundRect(
+            RectF(avX, top + bubbleH - 48f, avX + 34f, top + bubbleH - 14f), 8f, 8f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = if (alignRight) accent else Color.rgb(120, 220, 255)
+            }
+        )
+        lines.forEachIndexed { i, line ->
+            canvas.drawText(line, x + 28f, top + 52f + i * lineH, textPaint)
         }
     }
 
