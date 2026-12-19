@@ -1,10 +1,13 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <group android:scaleX="0.82" android:scaleY="0.82" android:pivotX="54" android:pivotY="54">
-        <path android:fillColor="#6CC4FF" android:pathData="M32,64 C22,64 15,57 15,46 C20,51 25,51 29,48 C27,44 27,40 30,36 C36,42 40,51 40,60 Z" />
-        <path android:fillColor="#6CC4FF" android:pathData="M26,62 A26,18 0 1,1 78,62 A26,18 0 1,1 26,62 Z" />
-        <path android:fillColor="#E8F6FF" android:pathData="M29,67 C41,83 66,83 78,66 C66,75 41,75 29,67 Z" />
-        <path android:fillColor="#0B1B2B" android:pathData="M66,57 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
-        <path android:fillColor="#FFFFFF" android:pathData="M56,31 m-3.4,0 a3.4,3.4 0 1,0 6.8,0 a3.4,3.4 0 1,0 -6.8,0 M48,26 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0 M64,26 m-2.6,0 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" />
-        <path android:strokeColor="#FFFFFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M56,44 L56,38" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="24" android:translateY="24">
+        <!-- blocky B / play-block mark -->
+        <path android:fillColor="#7DD3FC" android:pathData="M6,6h18v18H6z"/>
+        <path android:fillColor="#A78BFA" android:pathData="M30,6h18v18H30z"/>
+        <path android:fillColor="#34D399" android:pathData="M6,30h18v18H6z"/>
+        <path android:fillColor="#FBBF24" android:pathData="M30,30h18v18H30z"/>
+        <path android:fillColor="#111827" android:pathData="M36,33l12,6 -12,6z"/>
+        <path android:fillColor="#F8FAFC" android:fillAlpha="0.25" android:pathData="M6,6h18v6H6zM30,6h18v6H30zM6,30h18v6H6z"/>
     </group>
 </vector>

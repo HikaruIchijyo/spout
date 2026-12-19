@@ -5,15 +5,15 @@ plugins {
 }
 
 android {
-    namespace = "com.shadow.spout"
+    namespace = "com.shadow.blockshorts"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.shadow.whalechan"
+        applicationId = "com.shadow.blockshorts"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.0.5"
+        versionCode = 6
+        versionName = "0.0.1-dev"
 
         vectorDrawables { useSupportLibrary = true }
     }
