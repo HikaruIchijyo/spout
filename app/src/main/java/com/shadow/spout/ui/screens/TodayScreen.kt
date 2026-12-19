@@ -243,7 +243,7 @@ private fun EpisodeHero(episode: Episode, gen: GenState, onGenerate: () -> Unit)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 PillButton(
                     text = if (gen.busy) "Generating…" else "Generate new episode",
-                    onClick = { onGenerate(null) },
+                    onClick = onGenerate,
                     enabled = !gen.busy
                 )
             }
