@@ -1,4 +1,4 @@
-## BlockShorts v0.0.1-dev (Pre-release)
+## BlockShorts 0.0.1 (Pre-release)
 
 Dev-branch pivot: BlockShorts (blocky story shorts generator) on a fresh package.
 
